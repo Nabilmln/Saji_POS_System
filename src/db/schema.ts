@@ -27,13 +27,51 @@ export const staffProfiles = pgTable(
     // The FK to neon_auth.user(id) is added in the migration; Neon owns that table.
     userId: uuid("user_id").primaryKey(),
     displayName: varchar("display_name", { length: 120 }).notNull(),
+    email: varchar("email", { length: 180 }),
+    phone: varchar("phone", { length: 30 }),
+    address: text("address"),
     role: varchar("role", { length: 12 }).notNull(),
+    employmentStatus: varchar("employment_status", { length: 20 }).notNull().default("ACTIVE"),
     isActive: boolean("is_active").notNull().default(true),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [check("staff_profiles_role_check", sql`${table.role} IN ('ADMIN', 'CASHIER')`)],
+);
+
+export const staffAttendance = pgTable(
+  "staff_attendance",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => staffProfiles.userId, { onDelete: "cascade" }),
+    shiftDate: varchar("shift_date", { length: 10 }).notNull(),
+    clockInAt: timestamp("clock_in_at", { withTimezone: true }).notNull().defaultNow(),
+    clockOutAt: timestamp("clock_out_at", { withTimezone: true }),
+    status: varchar("status", { length: 16 }).notNull().default("PRESENT"),
+    notes: text("notes"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check("staff_attendance_status_check", sql`${table.status} IN ('PRESENT', 'LATE', 'ABSENT', 'LEAVE')`),
+    index("staff_attendance_user_date_idx").on(table.userId, table.shiftDate),
+  ],
+);
+
+export const roleMenuAccess = pgTable(
+  "role_menu_access",
+  {
+    id: id(),
+    role: varchar("role", { length: 12 }).notNull(),
+    menuKey: varchar("menu_key", { length: 64 }).notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check("role_menu_access_role_check", sql`${table.role} IN ('ADMIN', 'CASHIER')`),
+    uniqueIndex("role_menu_access_role_key_uniq").on(table.role, table.menuKey),
+  ],
 );
 
 export const diningTables = pgTable(
