@@ -16,8 +16,15 @@ const querySchema = z.strictObject({
 
 function staffData(profile: typeof staffProfiles.$inferSelect, email: string | null) {
   return {
-    userId: profile.userId, displayName: profile.displayName, role: profile.role,
-    isActive: profile.isActive, createdAt: profile.createdAt, email,
+    userId: profile.userId,
+    displayName: profile.displayName,
+    role: profile.role,
+    isActive: profile.isActive,
+    createdAt: profile.createdAt,
+    email: email ?? profile.email ?? null,
+    phone: profile.phone ?? null,
+    address: profile.address ?? null,
+    employmentStatus: profile.employmentStatus,
   };
 }
 
@@ -66,12 +73,18 @@ export async function POST(request: Request) {
   try {
     const profile = await db.transaction(async (tx) => {
       const [saved] = await tx.insert(staffProfiles).values({
-        userId, displayName: body.displayName, role: "CASHIER",
+        userId,
+        displayName: body.displayName,
+        email: body.email,
+        phone: body.phone ?? null,
+        address: body.address ?? null,
+        role: body.role,
+        employmentStatus: body.employmentStatus,
       }).returning();
       await tx.insert(auditEvents).values({
         actorUserId: admin.userId, actorType: "STAFF", action: "STAFF_CREATED",
         entityType: "STAFF_PROFILE", entityId: userId,
-        details: { role: "CASHIER" },
+        details: { role: body.role },
       });
       return saved;
     });

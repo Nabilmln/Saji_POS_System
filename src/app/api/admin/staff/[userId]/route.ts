@@ -9,6 +9,10 @@ import { auth } from "@/lib/auth/server";
 
 const patchSchema = z.strictObject({
   displayName: z.string().trim().min(1).max(120).optional(),
+  phone: z.string().trim().max(30).nullable().optional(),
+  address: z.string().trim().max(500).nullable().optional(),
+  employmentStatus: z.enum(["ACTIVE", "ON_LEAVE", "INACTIVE"]).optional(),
+  role: z.enum(["ADMIN", "CASHIER"]).optional(),
   isActive: z.boolean().optional(),
 }).refine((value) => Object.keys(value).length > 0);
 
@@ -36,8 +40,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
         after: { displayName: updated.displayName, isActive: updated.isActive } },
     });
     return apiSuccess({
-      userId: updated.userId, displayName: updated.displayName,
-      role: updated.role, isActive: updated.isActive, createdAt: updated.createdAt,
+      userId: updated.userId,
+      displayName: updated.displayName,
+      role: updated.role,
+      isActive: updated.isActive,
+      phone: updated.phone ?? null,
+      address: updated.address ?? null,
+      employmentStatus: updated.employmentStatus,
+      createdAt: updated.createdAt,
     });
   });
 }
