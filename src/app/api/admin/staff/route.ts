@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { auditEvents, staffProfiles } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
 import { apiPage, apiError, apiSuccess, apiValidationError } from "@/lib/api-response";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { auth } from "@/lib/auth/server";
 import { cashierAccountSchema } from "@/lib/admin/staff-contracts";
 
@@ -29,7 +29,7 @@ function staffData(profile: typeof staffProfiles.$inferSelect, email: string | n
 }
 
 export async function GET(request: Request) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/staff");
   if (admin instanceof Response) return admin;
   const parsed = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) return apiValidationError(parsed.error);
@@ -52,7 +52,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/staff");
   if (admin instanceof Response) return admin;
   const body = await parseBody(request, cashierAccountSchema);
   if (body instanceof Response) return body;

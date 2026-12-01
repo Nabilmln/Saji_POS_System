@@ -1,24 +1,14 @@
-import { eq, and } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { auditEvents, roleMenuAccess } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
-import { apiSuccess } from "@/lib/api-response";
+import { apiError, apiSuccess } from "@/lib/api-response";
 import { requireAdmin } from "@/lib/auth/guards";
-
-export const MENU_DEFINITIONS = [
-  { key: "/pos", label: "Meja & Pesanan", defaultRoles: ["CASHIER", "ADMIN"] },
-  { key: "/pos/reservations", label: "Reservasi", defaultRoles: ["CASHIER", "ADMIN"] },
-  { key: "/pos/transactions", label: "Riwayat Transaksi", defaultRoles: ["CASHIER", "ADMIN"] },
-  { key: "/admin/reports", label: "Dashboard", defaultRoles: ["ADMIN"] },
-  { key: "/admin/settings", label: "Diskon & Pajak", defaultRoles: ["ADMIN"] },
-  { key: "/admin/menus", label: "Menu & Kategori", defaultRoles: ["ADMIN"] },
-  { key: "/admin/tables", label: "Meja & QR", defaultRoles: ["ADMIN"] },
-  { key: "/admin/staff", label: "Manajemen Pengguna", defaultRoles: ["ADMIN"] },
-];
+import { getDefaultMenuEnabled, MENU_DEFINITIONS } from "@/lib/rbac";
 
 const patchSchema = z.strictObject({
-  role: z.enum(["ADMIN", "CASHIER"]),
+  role: z.enum(["CASHIER", "MANAGER"]),
   menuKey: z.string().min(1).max(64),
   enabled: z.boolean(),
 });
@@ -33,8 +23,10 @@ export async function GET(request: Request) {
   const items = MENU_DEFINITIONS.map((def) => ({
     menuKey: def.key,
     label: def.label,
-    CASHIER: map.get(`CASHIER:${def.key}`) ?? def.defaultRoles.includes("CASHIER"),
-    ADMIN: map.get(`ADMIN:${def.key}`) ?? def.defaultRoles.includes("ADMIN"),
+    panel: def.panel,
+    lockedForCashier: Boolean(def.lockedForCashier),
+    CASHIER: def.lockedForCashier ? true : (map.get(`CASHIER:${def.key}`) ?? getDefaultMenuEnabled(def.key, "CASHIER")),
+    MANAGER: map.get(`MANAGER:${def.key}`) ?? getDefaultMenuEnabled(def.key, "MANAGER"),
   }));
 
   return apiSuccess(items);
@@ -45,6 +37,12 @@ export async function PATCH(request: Request) {
   if (admin instanceof Response) return admin;
   const body = await parseBody(request, patchSchema);
   if (body instanceof Response) return body;
+
+  const def = MENU_DEFINITIONS.find((item) => item.key === body.menuKey);
+  if (!def) return apiError(404, "MENU_NOT_FOUND", "Menu definition not found");
+  if (def.lockedForCashier && body.role === "CASHIER" && !body.enabled) {
+    return apiError(409, "CASHIER_DEFAULT_REQUIRED", "Halaman kasir utama wajib aktif untuk Kasir");
+  }
 
   await db.transaction(async (tx) => {
     const [existing] = await tx

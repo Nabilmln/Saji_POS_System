@@ -3,7 +3,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { connection } from "next/server";
 import { apiError } from "@/lib/api-response";
 import { db } from "@/db";
-import { staffProfiles } from "@/db/schema";
+import { roleMenuAccess, staffProfiles } from "@/db/schema";
+import { getDefaultMenuEnabled } from "@/lib/rbac";
 import { hasValidMutationOrigin, authorizeStaff, type StaffIdentity, type StaffRole } from "./access";
 import { auth } from "./server";
 
@@ -36,4 +37,22 @@ export function requireStaff(request: Request) {
 
 export function requireAdmin(request: Request) {
   return requireRole(request, "ADMIN");
+}
+
+export async function requireMenuAccess(request: Request, menuKey: string): Promise<StaffIdentity | Response> {
+  const account = await requireRole(request, null);
+  if (account instanceof Response) return account;
+  if (account.role === "ADMIN") return account;
+
+  const [override] = await db
+    .select({ enabled: roleMenuAccess.enabled })
+    .from(roleMenuAccess)
+    .where(and(eq(roleMenuAccess.role, account.role), eq(roleMenuAccess.menuKey, menuKey)))
+    .limit(1);
+
+  const allowed = override ? override.enabled : getDefaultMenuEnabled(menuKey, account.role);
+  if (!allowed) {
+    return apiError(403, "FORBIDDEN", "Menu access required");
+  }
+  return account;
 }

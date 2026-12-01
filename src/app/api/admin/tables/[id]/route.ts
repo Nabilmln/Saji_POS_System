@@ -2,11 +2,11 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { auditEvents, diningTables, reservations, tableSessions } from "@/db/schema";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { databaseConflict, parseBody, parseId, tableData, tablePatchSchema } from "@/lib/admin/master-data";
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/tables");
   if (admin instanceof Response) return admin;
   const id = parseId((await context.params).id);
   if (id instanceof Response) return id;
@@ -32,7 +32,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 }
 
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/tables");
   if (admin instanceof Response) return admin;
   const id = parseId((await context.params).id);
   if (id instanceof Response) return id;

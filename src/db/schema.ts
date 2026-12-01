@@ -37,7 +37,7 @@ export const staffProfiles = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [check("staff_profiles_role_check", sql`${table.role} IN ('ADMIN', 'CASHIER')`)],
+  (table) => [check("staff_profiles_role_check", sql`${table.role} IN ('ADMIN', 'MANAGER', 'CASHIER')`)],
 );
 
 export const staffAttendance = pgTable(
@@ -69,7 +69,7 @@ export const roleMenuAccess = pgTable(
     updatedAt: updatedAt(),
   },
   (table) => [
-    check("role_menu_access_role_check", sql`${table.role} IN ('ADMIN', 'CASHIER')`),
+    check("role_menu_access_role_check", sql`${table.role} IN ('ADMIN', 'MANAGER', 'CASHIER')`),
     uniqueIndex("role_menu_access_role_key_uniq").on(table.role, table.menuKey),
   ],
 );

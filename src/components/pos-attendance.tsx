@@ -1,0 +1,123 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useLocale } from "@/components/locale-provider";
+import { useNotice } from "@/components/ui/notice";
+import { adminApi, jsonRequest } from "@/lib/admin/client";
+import { formatDate } from "@/lib/time";
+import { Alert, Button, Input, LoadingState, Panel } from "@/components/ui/controls";
+import { StatusBadge } from "@/components/ui/status-badge";
+
+type TodayAttendance = {
+  shiftDate: string;
+  record: {
+    id: string;
+    clockInAt: string;
+    clockOutAt: string | null;
+    status: string;
+    notes: string | null;
+  } | null;
+};
+
+export function PosAttendance() {
+  const { t, locale } = useLocale();
+  const setNotice = useNotice();
+  const [data, setData] = useState<TodayAttendance | null>(null);
+  const [notes, setNotes] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await adminApi<TodayAttendance>("/api/staff/attendance");
+      setData(res);
+      setError("");
+    } catch {
+      setError("Status absensi hari ini belum dapat dimuat.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  const isClockedIn = Boolean(data?.record && !data.record.clockOutAt);
+  const isCompleted = Boolean(data?.record?.clockOutAt);
+
+  async function submit(action: "CLOCK_IN" | "CLOCK_OUT") {
+    setBusy(true);
+    setError("");
+    try {
+      await adminApi(
+        "/api/staff/attendance",
+        jsonRequest("POST", { action, ...(notes.trim() ? { notes: notes.trim() } : {}) }),
+      );
+      setNotes("");
+      await load();
+      setNotice({ text: action === "CLOCK_IN" ? "Clock-In berhasil dicatat." : "Clock-Out berhasil dicatat." });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Gagal mencatat absensi.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="admin-stack">
+      <Panel className="admin-panel">
+        <div className="admin-section-head">
+          <div>
+            <h2>{t("Absensi Shift")}</h2>
+            <p className="muted">{t("Catat waktu masuk dan selesai kerja Anda pada shift hari ini.")}</p>
+          </div>
+          {data && <StatusBadge status={isClockedIn ? "ACTIVE" : "INACTIVE"} />}
+        </div>
+        {error && <Alert role="alert">{t(error)}</Alert>}
+        {loading ? (
+          <LoadingState variant="table">{t("Memuat status absensi…")}</LoadingState>
+        ) : data ? (
+          <div className="admin-form">
+            <div className="admin-form-grid">
+              <div>
+                <p className="muted">{t("Tanggal Shift")}</p>
+                <strong>{data.shiftDate}</strong>
+              </div>
+              <div>
+                <p className="muted">{t("Waktu Masuk")}</p>
+                <strong>{data.record ? formatDate(data.record.clockInAt, locale) : "—"}</strong>
+              </div>
+              <div>
+                <p className="muted">{t("Waktu Keluar")}</p>
+                <strong>{data.record?.clockOutAt ? formatDate(data.record.clockOutAt, locale) : "—"}</strong>
+              </div>
+            </div>
+            {!isCompleted && (
+              <label>
+                {t("Catatan Shift (Opsional)")}
+                <Input maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              </label>
+            )}
+            <div className="admin-actions">
+              {!data.record && (
+                <Button className="primary-button" disabled={busy} onClick={() => void submit("CLOCK_IN")}>
+                  {busy ? t("Menyimpan…") : t("Clock In")}
+                </Button>
+              )}
+              {isClockedIn && (
+                <Button className="primary-button" disabled={busy} onClick={() => void submit("CLOCK_OUT")}>
+                  {busy ? t("Menyimpan…") : t("Clock Out")}
+                </Button>
+              )}
+              {isCompleted && <p className="muted">{t("Absensi shift hari ini telah selesai.")}</p>}
+            </div>
+          </div>
+        ) : null}
+      </Panel>
+    </div>
+  );
+}

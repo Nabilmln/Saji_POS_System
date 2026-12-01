@@ -32,7 +32,7 @@ export function LoginForm() {
       }
       const result = await authClient.signIn.email({ email: email.trim(), password });
       if (result.error) { setError("Email atau kata sandi tidak sesuai."); return; }
-      const account = await adminApi<{ role: "ADMIN" | "CASHIER" }>("/api/me");
+      const account = await adminApi<{ role: "ADMIN" | "MANAGER" | "CASHIER" }>("/api/me");
       router.replace(account.role === "ADMIN" ? "/admin/reports" : "/pos");
       router.refresh();
     } catch (cause) {

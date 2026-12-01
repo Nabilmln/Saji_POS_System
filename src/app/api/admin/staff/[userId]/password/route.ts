@@ -5,13 +5,13 @@ import { auditEvents, staffProfiles } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
 import { cashierAccountSchema } from "@/lib/admin/staff-contracts";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { auth } from "@/lib/auth/server";
 
 const passwordSchema = z.strictObject({ password: cashierAccountSchema.shape.password });
 
 export async function POST(request: Request, context: { params: Promise<{ userId: string }> }) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/staff");
   if (admin instanceof Response) return admin;
   const { userId } = await context.params;
   if (!z.uuid().safeParse(userId).success) return apiError(404, "STAFF_NOT_FOUND", "Staff account not found");

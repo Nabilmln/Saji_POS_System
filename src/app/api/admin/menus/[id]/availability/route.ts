@@ -2,11 +2,11 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { menuItems } from "@/db/schema";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { availabilitySchema, menuData, parseBody, parseId } from "@/lib/admin/master-data";
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/menus");
   if (admin instanceof Response) return admin;
   const id = parseId((await context.params).id);
   if (id instanceof Response) return id;

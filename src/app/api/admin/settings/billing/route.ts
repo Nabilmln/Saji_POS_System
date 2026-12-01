@@ -3,18 +3,18 @@ import { db } from "@/db";
 import { storeSettings } from "@/db/schema";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { billingData, parseBody } from "@/lib/admin/master-data";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { billingSettingsSchema } from "@/lib/contracts";
 
 export async function GET(request: Request) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/settings");
   if (admin instanceof Response) return admin;
   const [settings] = await db.select().from(storeSettings).where(eq(storeSettings.id, 1));
   return settings ? apiSuccess(billingData(settings)) : apiError(503, "SETTINGS_UNAVAILABLE", "Billing settings missing");
 }
 
 export async function PUT(request: Request) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/settings");
   if (admin instanceof Response) return admin;
   const body = await parseBody(request, billingSettingsSchema);
   if (body instanceof Response) return body;

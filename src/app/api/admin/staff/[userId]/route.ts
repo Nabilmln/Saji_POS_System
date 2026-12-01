@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { auditEvents, staffProfiles } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { auth } from "@/lib/auth/server";
 
 const patchSchema = z.strictObject({
@@ -12,12 +12,12 @@ const patchSchema = z.strictObject({
   phone: z.string().trim().max(30).nullable().optional(),
   address: z.string().trim().max(500).nullable().optional(),
   employmentStatus: z.enum(["ACTIVE", "ON_LEAVE", "INACTIVE"]).optional(),
-  role: z.enum(["ADMIN", "CASHIER"]).optional(),
+  role: z.enum(["CASHIER", "MANAGER"]).optional(),
   isActive: z.boolean().optional(),
 }).refine((value) => Object.keys(value).length > 0);
 
 export async function PATCH(request: Request, context: { params: Promise<{ userId: string }> }) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/staff");
   if (admin instanceof Response) return admin;
   const { userId } = await context.params;
   if (!z.uuid().safeParse(userId).success) return apiError(404, "STAFF_NOT_FOUND", "Staff account not found");
@@ -29,6 +29,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
     if (!profile || profile.deletedAt) return apiError(404, "STAFF_NOT_FOUND", "Staff account not found");
     if (profile.role === "ADMIN" && body.isActive === false) {
       return apiError(409, "OWNER_PROTECTED", "The exclusive owner account cannot be deactivated");
+    }
+    if (profile.role === "ADMIN" && body.role) {
+      return apiError(409, "OWNER_PROTECTED", "The exclusive owner role cannot be changed");
     }
     const [updated] = await tx.update(staffProfiles).set({
       ...body, updatedAt: new Date(),
@@ -53,7 +56,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
 }
 
 export async function DELETE(request: Request, context: { params: Promise<{ userId: string }> }) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/staff");
   if (admin instanceof Response) return admin;
   const { userId } = await context.params;
   if (!z.uuid().safeParse(userId).success) return apiError(404, "STAFF_NOT_FOUND", "Staff account not found");

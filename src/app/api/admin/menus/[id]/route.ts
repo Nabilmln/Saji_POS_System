@@ -2,14 +2,14 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { categories, menuItems } from "@/db/schema";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { checkMenuPhoto } from "@/lib/menu-photo-cleanup";
 import { menuData, menuPatchSchema, missingCategory, parseBody, parseId } from "@/lib/admin/master-data";
 
 type Context = { params: Promise<{ id: string }> };
 
 export async function GET(request: Request, context: Context) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/menus");
   if (admin instanceof Response) return admin;
   const id = parseId((await context.params).id);
   if (id instanceof Response) return id;
@@ -18,7 +18,7 @@ export async function GET(request: Request, context: Context) {
 }
 
 export async function PATCH(request: Request, context: Context) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/menus");
   if (admin instanceof Response) return admin;
   const id = parseId((await context.params).id);
   if (id instanceof Response) return id;
@@ -47,7 +47,7 @@ export async function PATCH(request: Request, context: Context) {
 }
 
 export async function DELETE(request: Request, context: Context) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/menus");
   if (admin instanceof Response) return admin;
   const id = parseId((await context.params).id);
   if (id instanceof Response) return id;

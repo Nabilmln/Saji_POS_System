@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { menuImageObject, readMenuImage } from "@/lib/menu-image-storage";
 
 export async function POST(request: Request) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/menus");
   if (admin instanceof Response) return admin;
   const image = await readMenuImage(request);
   if (image instanceof Response) return image;

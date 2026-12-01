@@ -2,11 +2,11 @@ import { and, asc, count, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { categories, menuItems } from "@/db/schema";
 import { apiSuccess } from "@/lib/api-response";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { categorySchema, databaseConflict, parseBody } from "@/lib/admin/master-data";
 
 export async function GET(request: Request) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/menus");
   if (admin instanceof Response) return admin;
   const rows = await db.select({
     id: categories.id, name: categories.name, sortOrder: categories.sortOrder,
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/menus");
   if (admin instanceof Response) return admin;
   const body = await parseBody(request, categorySchema);
   if (body instanceof Response) return body;

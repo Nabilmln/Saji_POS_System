@@ -4,5 +4,5 @@ import { StaffFrame } from "@/components/staff-frame";
 import { Suspense } from "react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return <Suspense fallback={<LoadingState variant="page"><Text value="Menyiapkan ruang pemilik…" /></LoadingState>}><StaffFrame role="ADMIN">{children}</StaffFrame></Suspense>;
+  return <Suspense fallback={<LoadingState variant="page"><Text value="Menyiapkan ruang pemilik…" /></LoadingState>}><StaffFrame panel="ADMIN">{children}</StaffFrame></Suspense>;
 }

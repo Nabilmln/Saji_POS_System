@@ -10,8 +10,10 @@ import { DataTable } from "@/components/ui/data-table";
 type MenuAccessRow = {
   menuKey: string;
   label: string;
+  panel: "STAFF" | "ADMIN";
+  lockedForCashier: boolean;
   CASHIER: boolean;
-  ADMIN: boolean;
+  MANAGER: boolean;
 };
 
 export function AdminMenuAccess() {
@@ -40,7 +42,7 @@ export function AdminMenuAccess() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  async function toggle(menuKey: string, role: "CASHIER" | "ADMIN", current: boolean) {
+  async function toggle(menuKey: string, role: "CASHIER" | "MANAGER", current: boolean) {
     const id = `${role}:${menuKey}`;
     setBusyKey(id);
     setError("");
@@ -49,7 +51,7 @@ export function AdminMenuAccess() {
       setRows((prev) =>
         prev.map((row) => (row.menuKey === menuKey ? { ...row, [role]: !current } : row)),
       );
-      setNotice({ text: `Akses menu diperbarui untuk ${role}.`, subject: menuKey });
+      setNotice({ text: `Akses menu diperbarui untuk ${role === "MANAGER" ? "Manajer" : "Kasir"}.`, subject: menuKey });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Gagal memperbarui akses menu.");
     } finally {
@@ -63,7 +65,7 @@ export function AdminMenuAccess() {
         <div className="admin-section-head">
           <div>
             <h2>{t("Akses Menu (RBAC)")}</h2>
-            <p className="muted">{t("Aktifkan atau nonaktifkan akses menu untuk setiap peran pengguna.")}</p>
+            <p className="muted">{t("Atur fitur yang dapat dilihat oleh Kasir dan Manajer. Pemilik selalu memiliki akses penuh termasuk Log Aktivitas.")}</p>
           </div>
         </div>
         {error && <Alert role="alert">{t(error)}</Alert>}
@@ -73,28 +75,28 @@ export function AdminMenuAccess() {
           <DataTable
             revision={JSON.stringify(rows)}
             caption={t("Matriks akses menu")}
-            columns={[t("Menu"), t("Rute"), t("Kasir"), t("Admin")]}
+            columns={[t("Menu"), t("Area"), t("Kasir"), t("Manajer")]}
           >
             {rows.map((row) => (
               <tr key={row.menuKey}>
                 <th scope="row">{t(row.label)}</th>
-                <td><code>{row.menuKey}</code></td>
+                <td>{t(row.panel === "STAFF" ? "Panel Staf / POS" : "Manajemen")}</td>
                 <td>
                   <Button
                     className={row.CASHIER ? "primary-button" : "secondary-button"}
-                    disabled={busyKey === `CASHIER:${row.menuKey}`}
+                    disabled={row.lockedForCashier || busyKey === `CASHIER:${row.menuKey}`}
                     onClick={() => void toggle(row.menuKey, "CASHIER", row.CASHIER)}
                   >
-                    {row.CASHIER ? t("Aktif") : t("Nonaktif")}
+                    {row.lockedForCashier ? t("Default (Wajib)") : row.CASHIER ? t("Aktif") : t("Nonaktif")}
                   </Button>
                 </td>
                 <td>
                   <Button
-                    className={row.ADMIN ? "primary-button" : "secondary-button"}
-                    disabled={busyKey === `ADMIN:${row.menuKey}`}
-                    onClick={() => void toggle(row.menuKey, "ADMIN", row.ADMIN)}
+                    className={row.MANAGER ? "primary-button" : "secondary-button"}
+                    disabled={busyKey === `MANAGER:${row.menuKey}`}
+                    onClick={() => void toggle(row.menuKey, "MANAGER", row.MANAGER)}
                   >
-                    {row.ADMIN ? t("Aktif") : t("Nonaktif")}
+                    {row.MANAGER ? t("Aktif") : t("Nonaktif")}
                   </Button>
                 </td>
               </tr>

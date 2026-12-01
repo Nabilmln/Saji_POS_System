@@ -1,6 +1,6 @@
 import { apiError } from "../api-response";
 
-export type StaffRole = "ADMIN" | "CASHIER";
+export type StaffRole = "ADMIN" | "MANAGER" | "CASHIER";
 
 export type StaffIdentity = {
   userId: string;
@@ -18,8 +18,14 @@ export function authorizeStaff(
   if (!profile || profile.userId !== sessionUserId || !profile.isActive) {
     return apiError(403, "STAFF_ACCESS_DENIED", "Active staff account required");
   }
-  if (requiredRole !== null && profile.role !== requiredRole) {
-    return apiError(403, "FORBIDDEN", `${requiredRole === "ADMIN" ? "Owner" : "Cashier"} access required`);
+  if (requiredRole === "ADMIN" && profile.role !== "ADMIN") {
+    return apiError(403, "FORBIDDEN", "Owner access required");
+  }
+  if (requiredRole === "CASHIER" && profile.role !== "CASHIER" && profile.role !== "MANAGER") {
+    return apiError(403, "FORBIDDEN", "Cashier access required");
+  }
+  if (requiredRole === "MANAGER" && profile.role !== "MANAGER") {
+    return apiError(403, "FORBIDDEN", "Manager access required");
   }
   return profile;
 }

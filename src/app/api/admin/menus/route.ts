@@ -4,7 +4,7 @@ import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { db } from "@/db";
 import { categories, menuItems } from "@/db/schema";
 import { apiError, apiSuccess, apiValidationError } from "@/lib/api-response";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { checkMenuPhoto } from "@/lib/menu-photo-cleanup";
 import { idSchema, menuData, menuSchema, missingCategory, parseBody } from "@/lib/admin/master-data";
 
@@ -18,7 +18,7 @@ const querySchema = z.strictObject({
 });
 
 export async function GET(request: Request) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/menus");
   if (admin instanceof Response) return admin;
   const query = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!query.success) return apiValidationError(query.error);
@@ -38,7 +38,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const admin = await requireAdmin(request);
+  const admin = await requireMenuAccess(request, "/admin/menus");
   if (admin instanceof Response) return admin;
   const body = await parseBody(request, menuSchema);
   if (body instanceof Response) return body;

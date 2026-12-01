@@ -17,6 +17,9 @@ describe("staff access", () => {
     const admin: StaffIdentity = { ...cashier, role: "ADMIN" };
     expect(authorizeStaff(admin.userId, admin, "ADMIN")).toEqual(admin);
     expect(authorizeStaff(admin.userId, admin, "CASHIER")).toHaveProperty("status", 403);
+    const manager: StaffIdentity = { ...cashier, role: "MANAGER" };
+    expect(authorizeStaff(manager.userId, manager, "CASHIER")).toEqual(manager);
+    expect(authorizeStaff(manager.userId, manager, "ADMIN")).toHaveProperty("status", 403);
   });
 
   it("resolves either active account for shared sign-in without changing role-specific access", () => {
