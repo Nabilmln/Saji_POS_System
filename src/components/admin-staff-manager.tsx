@@ -13,7 +13,29 @@ import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DetailPane } from "@/components/app-shells";
 
-type Staff = { userId: string; email: string | null; displayName: string; role: "ADMIN" | "CASHIER"; isActive: boolean; createdAt: string };
+type Staff = {
+  userId: string;
+  email: string | null;
+  displayName: string;
+  phone: string | null;
+  address: string | null;
+  role: "ADMIN" | "CASHIER";
+  employmentStatus: "ACTIVE" | "ON_LEAVE" | "INACTIVE";
+  isActive: boolean;
+  createdAt: string;
+};
+
+type AttendanceRow = {
+  id: string;
+  userId: string;
+  displayName: string;
+  role: string;
+  shiftDate: string;
+  clockInAt: string;
+  clockOutAt: string | null;
+  status: string;
+  notes: string | null;
+};
 
 export function StaffManager() {
   const { t, locale } = useLocale();
@@ -23,8 +45,15 @@ export function StaffManager() {
   const [editing, setEditing] = useState<Staff | "new" | null>(null);
   const [passwordEditing, setPasswordEditing] = useState(false);
   const [deleting, setDeleting] = useState<Staff | null>(null);
+  const [tab, setTab] = useState<"users" | "attendance">("users");
+  const [attendance, setAttendance] = useState<AttendanceRow[]>([]);
+  const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [role, setRole] = useState<"CASHIER" | "ADMIN">("CASHIER");
+  const [employmentStatus, setEmploymentStatus] = useState<"ACTIVE" | "ON_LEAVE" | "INACTIVE">("ACTIVE");
   const [password, setPassword] = useState("");
   const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,9 +71,30 @@ export function StaffManager() {
   }, [page, pageSize]);
   useEffect(() => { const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [load]);
 
+  const loadAttendance = useCallback(async () => {
+    setAttendanceLoading(true);
+    try {
+      const rows = await adminApi<AttendanceRow[]>("/api/admin/attendance");
+      setAttendance(rows);
+    } catch {
+      setError("Daftar absensi belum dapat dimuat.");
+    } finally {
+      setAttendanceLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === "attendance") void loadAttendance();
+  }, [tab, loadAttendance]);
+
   function begin(item: Staff | "new", resetPassword = false) {
     setEditing(item); setPasswordEditing(resetPassword); setPassword(""); setCredentials(null); setError("");
-    setName(item === "new" ? "" : item.displayName); setEmail(item === "new" ? "" : item.email ?? "");
+    setName(item === "new" ? "" : item.displayName);
+    setEmail(item === "new" ? "" : item.email ?? "");
+    setPhone(item === "new" ? "" : item.phone ?? "");
+    setAddress(item === "new" ? "" : item.address ?? "");
+    setRole(item === "new" ? "CASHIER" : item.role);
+    setEmploymentStatus(item === "new" ? "ACTIVE" : item.employmentStatus);
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!editing) return;
@@ -55,7 +105,23 @@ export function StaffManager() {
         setCredentials({ email, password }); setNotice({ text: "Kata sandi kasir diperbarui. Kasir harus masuk kembali.", subject: name });
       } else {
         await adminApi(editing === "new" ? "/api/admin/staff" : `/api/admin/staff/${editing.userId}`,
-          jsonRequest(editing === "new" ? "POST" : "PATCH", editing === "new" ? { email: email.trim(), password, displayName: name.trim(), role: "CASHIER" } : { displayName: name.trim() }));
+          jsonRequest(editing === "new" ? "POST" : "PATCH", editing === "new"
+            ? {
+                email: email.trim(),
+                password,
+                displayName: name.trim(),
+                role,
+                phone: phone.trim() || null,
+                address: address.trim() || null,
+                employmentStatus,
+              }
+            : {
+                displayName: name.trim(),
+                phone: phone.trim() || null,
+                address: address.trim() || null,
+                employmentStatus,
+                ...(editing.role !== "ADMIN" ? { role } : {}),
+              }));
         if (editing === "new") setCredentials({ email: email.trim(), password });
         setNotice({ text: editing === "new" ? "Akun Kasir dibuat. Bagikan email dan kata sandi secara pribadi kepada kasir." : "Nama staf diperbarui.", subject: name.trim() });
       }
@@ -82,18 +148,30 @@ export function StaffManager() {
     <Panel className="admin-panel">
       <div className="admin-section-head">
         <div>
-          <h2>{t("Akun staf")}</h2>
-          <p className="muted">{t("Pemilik membuat akun kasir. Nonaktifkan untuk jeda akses, atau hapus untuk mengeluarkan akun dari daftar.")}</p>
+          <h2>{t("Manajemen Pengguna")}</h2>
+          <p className="muted">{t("Kelola profil karyawan, peran akses, dan absensi harian.")}</p>
         </div>
-        <Button className="primary-button" disabled={busy} onClick={() => begin("new")}>{t("Tambah Kasir")}</Button>
+        <div className="admin-actions">
+          <Button className={tab === "users" ? "primary-button" : "secondary-button"} onClick={() => setTab("users")}>{t("Pengguna")}</Button>
+          <Button className={tab === "attendance" ? "primary-button" : "secondary-button"} onClick={() => setTab("attendance")}>{t("Absensi")}</Button>
+          {tab === "users" && <Button className="primary-button" disabled={busy} onClick={() => begin("new")}>{t("Tambah Pengguna")}</Button>}
+        </div>
       </div>
       {error && !editing && <Alert role="alert">{t(error)}</Alert>}
 
-      {loading ? <LoadingState variant="table">{t("Memuat staf…")}</LoadingState> : staff.length ? <DataTable revision={JSON.stringify(staff)} caption={t("Daftar akun")} columns={[t("Nama staf"), t("Email"), t("Peran"), t("Status"), t("Dibuat"), t("Tindakan")]}>{staff.map((item) => <tr key={item.userId}>
-        <th scope="row">{item.displayName}</th><td>{item.email ?? t("Email tidak tersedia")}</td><td>{t(item.role === "ADMIN" ? "Admin" : "Kasir")}</td><td><StatusBadge status={item.isActive ? "ACTIVE" : "INACTIVE"} /></td><td className="date-cell">{formatDate(item.createdAt, locale)}</td>
-        <td><TableActions><TableAction action="rename" disabled={busy} onClick={() => begin(item)} />{item.role === "CASHIER" && <><TableAction action="password" disabled={busy} onClick={() => begin(item, true)} /><TableAction action={item.isActive ? "deactivate" : "activate"} disabled={busy} onClick={() => void toggle(item)} /><TableAction action="delete" disabled={busy} onClick={() => setDeleting(item)} /></>}</TableActions>{item.role === "ADMIN" && <span className="protected-label">{t("Pemilik eksklusif")}</span>}</td>
-      </tr>)}</DataTable> : <p className="empty-state">{t("Tidak ada staf pada halaman ini.")}</p>}
-      <Pagination pageSize={pageSize} onPageSizeChange={setPageSize} page={page} hasNext={hasNext} onChange={setPage} disabled={busy || loading} />
+      {tab === "users" ? (
+        <>
+          {loading ? <LoadingState variant="table">{t("Memuat pengguna…")}</LoadingState> : staff.length ? <DataTable revision={JSON.stringify(staff)} caption={t("Daftar pengguna")} columns={[t("Nama"), t("Email"), t("Telepon"), t("Peran"), t("Status"), t("Dibuat"), t("Tindakan")]}>{staff.map((item) => <tr key={item.userId}>
+            <th scope="row">{item.displayName}</th><td>{item.email ?? t("Email tidak tersedia")}</td><td>{item.phone ?? "—"}</td><td>{t(item.role === "ADMIN" ? "Admin" : "Kasir")}</td><td><StatusBadge status={item.isActive ? "ACTIVE" : "INACTIVE"} /></td><td className="date-cell">{formatDate(item.createdAt, locale)}</td>
+            <td><TableActions><TableAction action="rename" disabled={busy} onClick={() => begin(item)} />{item.role === "CASHIER" && <><TableAction action="password" disabled={busy} onClick={() => begin(item, true)} /><TableAction action={item.isActive ? "deactivate" : "activate"} disabled={busy} onClick={() => void toggle(item)} /><TableAction action="delete" disabled={busy} onClick={() => setDeleting(item)} /></>}</TableActions>{item.role === "ADMIN" && <span className="protected-label">{t("Pemilik eksklusif")}</span>}</td>
+          </tr>)}</DataTable> : <p className="empty-state">{t("Tidak ada pengguna pada halaman ini.")}</p>}
+          <Pagination pageSize={pageSize} onPageSizeChange={setPageSize} page={page} hasNext={hasNext} onChange={setPage} disabled={busy || loading} />
+        </>
+      ) : (
+        attendanceLoading ? <LoadingState variant="table">{t("Memuat absensi…")}</LoadingState> : attendance.length ? <DataTable revision={JSON.stringify(attendance)} caption={t("Riwayat absensi")} columns={[t("Nama"), t("Peran"), t("Tanggal"), t("Masuk"), t("Keluar"), t("Status")]}>{attendance.map((row) => <tr key={row.id}>
+          <th scope="row">{row.displayName}</th><td>{t(row.role === "ADMIN" ? "Admin" : "Kasir")}</td><td>{row.shiftDate}</td><td className="date-cell">{formatDate(row.clockInAt, locale)}</td><td className="date-cell">{row.clockOutAt ? formatDate(row.clockOutAt, locale) : "—"}</td><td>{row.status}</td>
+        </tr>)}</DataTable> : <p className="empty-state">{t("Belum ada data absensi.")}</p>
+      )}
     </Panel>
 
     <DetailPane revision={editing ? (editing === "new" ? `new:${passwordEditing}` : `${editing.userId}:${passwordEditing}`) : credentials ? credentials.email : String(staff.length)}>
@@ -104,10 +182,29 @@ export function StaffManager() {
             <Button className="text-button" type="button" onClick={() => { setEditing(null); setPassword(""); }}>{t("Tutup")}</Button>
           </div>
           {error && <Alert role="alert">{t(error)}</Alert>}
-          <fieldset className="admin-form-grid credential-grid" disabled={busy} aria-label={t("Detail staf")}>
-            {!passwordEditing && <label>{t("Nama staf")}<Input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /></label>}
+          <fieldset className="admin-form-grid credential-grid" disabled={busy} aria-label={t("Detail pengguna")}>
+            {!passwordEditing && <label>{t("Nama lengkap")}<Input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /></label>}
             <label>{t("Email")}<Input type="email" required readOnly={editing !== "new"} maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-            {(editing === "new" || passwordEditing) && <label>{t(passwordEditing ? "Kata sandi baru" : "Kata sandi kasir")}<PasswordInput autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
+            {!passwordEditing && (
+              <>
+                <label>{t("Nomor Telepon")}<Input type="tel" maxLength={30} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
+                <label>{t("Alamat")}<Input maxLength={500} value={address} onChange={(event) => setAddress(event.target.value)} /></label>
+                <label>{t("Peran")}
+                  <select className="ui-input" value={role} disabled={editing !== "new" && editing.role === "ADMIN"} onChange={(event) => setRole(event.target.value as "CASHIER" | "ADMIN")}>
+                    <option value="CASHIER">{t("Kasir")}</option>
+                    <option value="ADMIN">{t("Admin")}</option>
+                  </select>
+                </label>
+                <label>{t("Status Karyawan")}
+                  <select className="ui-input" value={employmentStatus} onChange={(event) => setEmploymentStatus(event.target.value as "ACTIVE" | "ON_LEAVE" | "INACTIVE")}>
+                    <option value="ACTIVE">{t("Aktif")}</option>
+                    <option value="ON_LEAVE">{t("Cuti")}</option>
+                    <option value="INACTIVE">{t("Nonaktif")}</option>
+                  </select>
+                </label>
+              </>
+            )}
+            {(editing === "new" || passwordEditing) && <label>{t(passwordEditing ? "Kata sandi baru" : "Kata sandi")}<PasswordInput autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
           </fieldset>
           <div className="admin-actions">
             <Button className="primary-button" disabled={busy}>{busy ? t("Menyimpan…") : t(passwordEditing ? "Simpan kata sandi" : "Simpan staf")}</Button>
