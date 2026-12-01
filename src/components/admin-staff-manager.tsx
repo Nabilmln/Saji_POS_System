@@ -84,7 +84,9 @@ export function StaffManager() {
   }, []);
 
   useEffect(() => {
-    if (tab === "attendance") void loadAttendance();
+    if (tab !== "attendance") return;
+    const timer = window.setTimeout(() => void loadAttendance(), 0);
+    return () => window.clearTimeout(timer);
   }, [tab, loadAttendance]);
 
   function begin(item: Staff | "new", resetPassword = false) {
