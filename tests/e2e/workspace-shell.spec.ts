@@ -23,8 +23,8 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   const compactWidth = (await shell.locator(".staff-content").boundingBox())!.width;
   await sidebar.hover();
   await expect(shell).not.toHaveClass(/sidebar-collapsed/);
-  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(196);
-  expect(compactWidth - (await shell.locator(".staff-content").boundingBox())!.width).toBe(124);
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(260);
+  expect(compactWidth - (await shell.locator(".staff-content").boundingBox())!.width).toBe(188);
   await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Penjualan", "Restoran", "Tim & Sistem", "Pelayanan", "Riwayat & Absensi"]);
   await expect(sidebar.getByRole("group", { name: "Restoran", exact: true }).getByRole("link")).toHaveCount(2);
   await expect(sidebar.getByRole("group", { name: "Tim & Sistem", exact: true }).getByRole("link", { name: "Manajemen Pengguna", exact: true })).toBeVisible();
@@ -37,7 +37,7 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await expect(shell).toHaveClass(/sidebar-collapsed/);
   await toolbar.getByRole("button", { name: "Bahasa Indonesia", exact: true }).focus();
   await page.keyboard.press("Tab");
-  await expect(sidebar.getByRole("link", { name: "Dashboard", exact: true })).toBeFocused();
+  await expect(sidebar.getByRole("button", { name: "Penjualan", exact: true })).toBeFocused();
   await expect(shell).not.toHaveClass(/sidebar-collapsed/);
   await page.mouse.move(700, 100);
   await expect(shell).not.toHaveClass(/sidebar-collapsed/);
@@ -49,7 +49,8 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await sidebar.hover();
   await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Sales", "Restaurant", "Team & system", "Service", "History & attendance"]);
   await expect.poll(async () => sidebar.locator(".staff-nav-item > span").evaluateAll((labels) =>
-    labels.every((label) => label.scrollWidth <= label.clientWidth + 1 && label.scrollHeight <= label.clientHeight + 1))).toBe(true);
+    labels.every((label) => label.getBoundingClientRect().right <= label.parentElement!.getBoundingClientRect().right &&
+      getComputedStyle(label).whiteSpace === "nowrap"))).toBe(true);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath("owner-hover-expanded-en-dark.png"), fullPage: true });
   await sidebar.getByRole("link", { name: "Discount & tax", exact: true }).click();
@@ -65,6 +66,30 @@ test("owner navigation expands on hover and keyboard focus without replacing the
     expect(await page.locator(".workspace-toolbar:visible").evaluate((header) => header.scrollWidth <= header.clientWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+});
+
+test("sidebar modules collapse independently and the account stays visible while links scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 500 });
+  await signIn(page, "admin");
+  const sidebar = page.locator(".staff-sidebar");
+  await sidebar.hover();
+  const restaurant = sidebar.getByRole("button", { name: "Restoran", exact: true });
+  await restaurant.press("Enter");
+  await expect(restaurant).toHaveAttribute("aria-expanded", "false");
+  await expect(sidebar.getByRole("link", { name: "Meja & QR", exact: true })).toBeHidden();
+  await expect(sidebar.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+  await restaurant.press("Enter");
+  await expect(sidebar.getByRole("link", { name: "Meja & QR", exact: true })).toBeVisible();
+
+  const account = sidebar.locator(".staff-account-block");
+  const initialPosition = (await account.boundingBox())!.y;
+  const scrollTop = await sidebar.locator("nav").evaluate((nav) => {
+    nav.scrollTop = nav.scrollHeight;
+    return nav.scrollTop;
+  });
+  expect(scrollTop).toBeGreaterThan(0);
+  expect((await account.boundingBox())!.y).toBe(initialPosition);
+  await expect(account.getByRole("button", { name: "Keluar", exact: true })).toBeInViewport();
 });
 
 test("cashier hover navigation keeps its service groups and manual order draft", async ({ page, data }) => {

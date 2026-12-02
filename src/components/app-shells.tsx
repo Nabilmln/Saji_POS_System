@@ -45,8 +45,8 @@ export function CustomerShell({ tableNumber, children, footer, revision }: {
   </div>;
 }
 
-export function StaffShell({ role, title, navigation, children }: {
-  role: StaffRole; title: string; navigation: ReactNode; children: ReactNode;
+export function StaffShell({ role, title, navigation, accountCard, children }: {
+  role: StaffRole; title: string; navigation: ReactNode; accountCard?: ReactNode; children: ReactNode;
 }) {
   const { t } = useLocale();
   const content = useRef<HTMLElement>(null);
@@ -82,6 +82,7 @@ export function StaffShell({ role, title, navigation, children }: {
       onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSidebarFocused(false); }}>
       <div className="workspace-brand"><Brand /></div>
       <nav id={navigationId}>{navigation}</nav>
+      {accountCard}
     </aside>
     <main ref={content} className="staff-content">{children}</main>
     <aside ref={setTarget} className="workspace-detail" tabIndex={0} aria-label={role === "ADMIN" ? t("Detail pemilik") : t("Rincian pilihan")}><div className="detail-placeholder">{role === "ADMIN" ? <QrCodeIcon size={32} weight="light" /> : <ReceiptIcon size={32} weight="light" />}<h2>{t("Rincian pilihan")}</h2><p>{role === "CASHIER" ? t("Pilih meja atau transaksi untuk melihat pesanan, tagihan, atau struk.") : t("Pilih item di area utama untuk melihat rinciannya.")}</p></div></aside>

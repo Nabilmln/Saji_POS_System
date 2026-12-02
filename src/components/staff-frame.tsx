@@ -12,6 +12,7 @@ import {
   UsersIcon,
   SquaresFourIcon,
   CalendarBlankIcon,
+  CaretDownIcon,
   ReceiptIcon,
   SignOutIcon,
   ShieldCheckIcon,
@@ -106,6 +107,7 @@ export function StaffFrame({
     state: "ready" | "login" | "forbidden" | "error";
   }>();
   const [logoutError, setLogoutError] = useState("");
+  const [closedGroups, setClosedGroups] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -184,12 +186,17 @@ export function StaffFrame({
   const current = links.find((link) => link.href === activeKey);
   const roleCaption = actualRole === "ADMIN" ? "Pemilik eksklusif" : ROLE_LABELS[actualRole];
 
-  const navigation = (
-    <>
-      {groups.map((group, index) => (
-        <div className="staff-nav-group" role="group" aria-labelledby={`navigation-${actualRole}-${index}`} key={group.label}>
-          <p className="staff-nav-label" id={`navigation-${actualRole}-${index}`}>{t(group.label)}</p>
-          <div className="staff-nav-links">{group.links.map((link) => (
+  const navigation = groups.map((group, index) => {
+    const id = `navigation-${actualRole}-${index}`;
+    const open = !closedGroups.includes(group.label);
+    return (
+        <div className="staff-nav-group" role="group" aria-labelledby={id} key={group.label}>
+          <button type="button" className="staff-nav-label" id={id} aria-expanded={open} aria-controls={`${id}-links`}
+            title={t(group.label)} onClick={() => setClosedGroups((previous) => open ? [...previous, group.label] : previous.filter((label) => label !== group.label))}>
+            <CaretDownIcon size={14} aria-hidden="true" />
+            <span>{t(group.label)}</span>
+          </button>
+          <div className="staff-nav-links" id={`${id}-links`} hidden={!open}>{group.links.map((link) => (
             <Link
               className={`staff-nav-item ${current?.href === link.href ? "active" : ""}`}
               href={link.href}
@@ -203,7 +210,11 @@ export function StaffFrame({
             </Link>
           ))}</div>
         </div>
-      ))}
+    );
+  });
+
+  const accountCard = (
+    <footer className="staff-sidebar-footer">
       <div className="staff-account-block" title={name}>
         <span className="account-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
         <div>
@@ -228,7 +239,7 @@ export function StaffFrame({
         </Button>
       </div>
       {logoutError && <p className="inline-alert" role="alert">{t(logoutError)}</p>}
-    </>
+    </footer>
   );
 
   return (
@@ -236,6 +247,7 @@ export function StaffFrame({
       role={actualRole}
       title={pathname.startsWith("/pos/payments") ? t("Pembayaran Tunai") : current?.label ?? "Saji"}
       navigation={navigation}
+      accountCard={accountCard}
     >
       {children}
     </StaffShell>
