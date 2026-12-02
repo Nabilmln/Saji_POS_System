@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auditEvents, staffProfiles } from "@/db/schema";
+import { auditEvents, staffProfiles, userMenuAccess } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { requireAdmin } from "@/lib/auth/guards";
@@ -37,6 +37,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
     const [updated] = await tx.update(staffProfiles).set({
       ...body, updatedAt: new Date(),
     }).where(eq(staffProfiles.userId, userId)).returning();
+    if (updated.role !== profile.role) {
+      await tx.delete(userMenuAccess).where(eq(userMenuAccess.userId, userId));
+    }
     await tx.insert(auditEvents).values({
       actorUserId: admin.userId, actorType: "STAFF", action: "STAFF_UPDATED",
       entityType: "STAFF_PROFILE", entityId: userId,
@@ -73,6 +76,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ user
     }
     const deletedAt = new Date();
     await tx.update(staffProfiles).set({ isActive: false, deletedAt, updatedAt: deletedAt }).where(eq(staffProfiles.userId, userId));
+    await tx.delete(userMenuAccess).where(eq(userMenuAccess.userId, userId));
     await tx.insert(auditEvents).values({
       actorUserId: admin.userId, actorType: "STAFF", action: "STAFF_DELETED",
       entityType: "STAFF_PROFILE", entityId: userId, details: { displayName: profile.displayName },

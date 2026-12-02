@@ -341,3 +341,8 @@ body:has(.staff-shell) .toast.inline-alert{top:88px}@media(max-width:639px){body
 .user-editor{scroll-margin-top:calc(var(--toolbar-height) + 12px)}
 .user-editor .admin-form{margin:0;padding:0;border:0;background:none}
 @media(min-width:760px){.user-editor .credential-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.user-editor .credential-grid>.admin-form-wide{grid-column:auto}}
+.menu-person-picker{width:min(100%,360px);grid-template-columns:minmax(0,1fr)}
+.person-menu-settings{margin-top:18px}
+.person-menu-settings .admin-section-head>div{min-width:0;overflow-wrap:anywhere}
+.user-menu-settings .data-table select{max-width:220px;padding-inline:8px;font-size:12px}
+@media(max-width:639px){.workspace-wide .workspace-header-actions{flex:none}}

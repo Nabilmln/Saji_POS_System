@@ -74,6 +74,17 @@ export const roleMenuAccess = pgTable(
   ],
 );
 
+export const userMenuAccess = pgTable(
+  "user_menu_access",
+  {
+    userId: uuid("user_id").notNull().references(() => staffProfiles.userId, { onDelete: "cascade" }),
+    menuKey: varchar("menu_key", { length: 64 }).notNull(),
+    enabled: boolean("enabled").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.menuKey] })],
+);
+
 export const diningTables = pgTable(
   "dining_tables",
   {

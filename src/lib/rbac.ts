@@ -40,8 +40,9 @@ export function canAssignMenu(menu: MenuDefinition, role: ToggleableRole): boole
   return menu.panel === "STAFF" || role === "MANAGER";
 }
 
-export function isMenuEnabled(menu: MenuDefinition, role: ToggleableRole, override?: boolean): boolean {
-  return canAssignMenu(menu, role) && (isMenuLocked(menu.key, role) || (override ?? menu.defaultRoles.includes(role)));
+export function isMenuEnabled(menu: MenuDefinition, role: ToggleableRole, roleOverride?: boolean, userOverride?: boolean): boolean {
+  return canAssignMenu(menu, role) && (isMenuLocked(menu.key, role) ||
+    (userOverride ?? roleOverride ?? menu.defaultRoles.includes(role)));
 }
 
 export function workspaceHome(role: StaffRole, enabledMenus: string[] = []): string {

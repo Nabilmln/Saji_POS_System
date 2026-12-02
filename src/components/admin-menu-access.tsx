@@ -7,6 +7,8 @@ import { adminApi, jsonRequest } from "@/lib/admin/client";
 import { Alert, LoadingState, Panel, Switch } from "@/components/ui/controls";
 import { DataTable } from "@/components/ui/data-table";
 import { isMenuLocked, ROLE_LABELS, TEAM_ROLES, type ToggleableRole } from "@/lib/rbac";
+import { WorkspaceTabs } from "@/components/ui/workspace-tabs";
+import { IndividualMenuAccess } from "@/components/individual-menu-access";
 
 type MenuAccessRow = {
   menuKey: string;
@@ -15,7 +17,19 @@ type MenuAccessRow = {
   access: Record<ToggleableRole, boolean | null>;
 };
 
+const accessTabs = [
+  { value: "general", label: "Umum" },
+  { value: "individual", label: "Per Pengguna" },
+] as const;
+
 export function AdminMenuAccess() {
+  const [scope, setScope] = useState<"general" | "individual">("general");
+  return <WorkspaceTabs label="Cakupan akses menu" tabs={accessTabs} value={scope} onChange={setScope}>
+    {scope === "general" ? <RoleMenuAccess /> : <IndividualMenuAccess />}
+  </WorkspaceTabs>;
+}
+
+function RoleMenuAccess() {
   const { t } = useLocale();
   const setNotice = useNotice();
   const [rows, setRows] = useState<MenuAccessRow[]>([]);
@@ -84,7 +98,7 @@ export function AdminMenuAccess() {
                 </th>
                 <td>
                   <span className="admin-pill">
-                    {t(row.panel === "STAFF" ? "Panel Staf / POS" : "Manajemen")}
+                    {t(row.panel === "STAFF" ? "Ruang kerja POS" : "Manajemen")}
                   </span>
                 </td>
                 {TEAM_ROLES.map((role) => {

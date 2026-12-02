@@ -17,3 +17,13 @@ it("applies menu switches within the allowed role boundaries", () => {
   expect(isMenuEnabled(reports, "CASHIER", true)).toBe(false);
   expect(isMenuEnabled(reports, "MANAGER")).toBe(true);
 });
+
+it("prefers individual settings while preserving locked and unavailable menus", () => {
+  const pos = MENU_DEFINITIONS.find((menu) => menu.key === "/pos")!;
+  const transactions = MENU_DEFINITIONS.find((menu) => menu.key === "/pos/transactions")!;
+  expect(isMenuEnabled(transactions, "CASHIER", false, true)).toBe(true);
+  expect(isMenuEnabled(transactions, "CASHIER", true, false)).toBe(false);
+  expect(isMenuEnabled(transactions, "CASHIER", true)).toBe(true);
+  expect(isMenuEnabled(transactions, "STAFF", true, true)).toBe(false);
+  expect(isMenuEnabled(pos, "CASHIER", false, false)).toBe(true);
+});

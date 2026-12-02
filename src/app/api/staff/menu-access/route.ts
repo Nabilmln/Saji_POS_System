@@ -1,8 +1,6 @@
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { roleMenuAccess } from "@/db/schema";
 import { apiSuccess } from "@/lib/api-response";
 import { requireAccount } from "@/lib/auth/guards";
+import { readMenuOverrides } from "@/lib/auth/menu-overrides";
 import { isMenuEnabled, MENU_DEFINITIONS, workspaceHome } from "@/lib/rbac";
 
 export async function GET(request: Request) {
@@ -21,22 +19,16 @@ export async function GET(request: Request) {
         "/admin/tables",
         "/admin/staff",
         "/admin/attendance",
-        "/admin/access",
         "/admin/logs",
         ...MENU_DEFINITIONS.filter((menu) => menu.panel === "STAFF").map((menu) => menu.key),
       ],
     });
   }
 
-  const saved = await db
-    .select()
-    .from(roleMenuAccess)
-    .where(eq(roleMenuAccess.role, account.role));
-
-  const map = new Map(saved.map((row) => [row.menuKey, row.enabled]));
   const role = account.role;
+  const { byRole, byUser } = await readMenuOverrides(account.userId, role);
   const enabledMenus = MENU_DEFINITIONS
-    .filter((def) => isMenuEnabled(def, role, map.get(def.key)))
+    .filter((def) => isMenuEnabled(def, role, byRole.get(def.key), byUser.get(def.key)))
     .map((def) => def.key);
 
   return apiSuccess({ role, displayName: account.displayName, enabledMenus, home: workspaceHome(role, enabledMenus) });

@@ -1,12 +1,13 @@
 import "server-only";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { connection } from "next/server";
 import { apiError } from "@/lib/api-response";
 import { db } from "@/db";
-import { roleMenuAccess, staffProfiles } from "@/db/schema";
+import { staffProfiles } from "@/db/schema";
 import { canAssignMenu, isMenuEnabled, isMenuLocked, MENU_DEFINITIONS } from "@/lib/rbac";
 import { hasValidMutationOrigin, authorizeStaff, type StaffIdentity, type StaffRole } from "./access";
 import { auth } from "./server";
+import { readMenuOverrides } from "./menu-overrides";
 
 async function requireRole(request: Request, role: StaffRole | null): Promise<StaffIdentity | Response> {
   await connection();
@@ -46,13 +47,9 @@ export async function requireMenuAccess(request: Request, menuKey: string, alter
   if (!menus.length) return apiError(403, "FORBIDDEN", "Menu access required");
   if (menus.some((menu) => isMenuLocked(menu.key, role))) return account;
 
-  const overrides = await db
-    .select({ menuKey: roleMenuAccess.menuKey, enabled: roleMenuAccess.enabled })
-    .from(roleMenuAccess)
-    .where(and(eq(roleMenuAccess.role, role), inArray(roleMenuAccess.menuKey, menus.map((menu) => menu.key))));
-
+  const { byRole, byUser } = await readMenuOverrides(account.userId, role);
   const allowed = menus.some((menu) =>
-    isMenuEnabled(menu, role, overrides.find((override) => override.menuKey === menu.key)?.enabled));
+    isMenuEnabled(menu, role, byRole.get(menu.key), byUser.get(menu.key)));
   if (!allowed) {
     return apiError(403, "FORBIDDEN", "Menu access required");
   }
