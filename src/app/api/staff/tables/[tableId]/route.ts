@@ -3,11 +3,11 @@ import { z } from "zod";
 import { db } from "@/db";
 import { diningTables, menuItems, orderItems, orders, storeSettings, tableSessions } from "@/db/schema";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { calculateBill } from "@/lib/billing";
 
 export async function GET(request: Request, context: { params: Promise<{ tableId: string }> }) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos");
   if (staff instanceof Response) return staff;
   const { tableId } = await context.params;
   if (!z.uuid().safeParse(tableId).success) return apiError(404, "TABLE_NOT_FOUND", "Table not found");

@@ -50,6 +50,20 @@
       "when": 1793000557865,
       "tag": "0006_yummy_stephen_strange",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796134586355,
+      "tag": "0007_natural_fat_cobra",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796184941026,
+      "tag": "0008_clammy_giant_girl",
+      "breakpoints": true
     }
   ]
 }

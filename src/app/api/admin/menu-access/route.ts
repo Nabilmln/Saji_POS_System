@@ -1,14 +1,13 @@
-import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { auditEvents, roleMenuAccess } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { requireAdmin } from "@/lib/auth/guards";
-import { getDefaultMenuEnabled, MENU_DEFINITIONS } from "@/lib/rbac";
+import { canAssignMenu, isMenuEnabled, isMenuLocked, MENU_DEFINITIONS, TEAM_ROLES } from "@/lib/rbac";
 
 const patchSchema = z.strictObject({
-  role: z.enum(["CASHIER", "MANAGER"]),
+  role: z.enum(TEAM_ROLES),
   menuKey: z.string().min(1).max(64),
   enabled: z.boolean(),
 });
@@ -24,9 +23,9 @@ export async function GET(request: Request) {
     menuKey: def.key,
     label: def.label,
     panel: def.panel,
-    lockedForCashier: Boolean(def.lockedForCashier),
-    CASHIER: def.lockedForCashier ? true : (map.get(`CASHIER:${def.key}`) ?? getDefaultMenuEnabled(def.key, "CASHIER")),
-    MANAGER: map.get(`MANAGER:${def.key}`) ?? getDefaultMenuEnabled(def.key, "MANAGER"),
+    access: Object.fromEntries(TEAM_ROLES.map((role) => [
+      role, canAssignMenu(def, role) ? isMenuEnabled(def, role, map.get(`${role}:${def.key}`)) : null,
+    ])),
   }));
 
   return apiSuccess(items);
@@ -40,28 +39,18 @@ export async function PATCH(request: Request) {
 
   const def = MENU_DEFINITIONS.find((item) => item.key === body.menuKey);
   if (!def) return apiError(404, "MENU_NOT_FOUND", "Menu definition not found");
-  if (def.lockedForCashier && body.role === "CASHIER" && !body.enabled) {
-    return apiError(409, "CASHIER_DEFAULT_REQUIRED", "Halaman kasir utama wajib aktif untuk Kasir");
+  if (!canAssignMenu(def, body.role)) {
+    return apiError(403, "ROLE_MENU_FORBIDDEN", "This menu is unavailable to the selected role");
+  }
+  if (isMenuLocked(def.key, body.role) && !body.enabled) {
+    return apiError(409, "ROLE_MENU_REQUIRED", "This menu is required for the selected role");
   }
 
   await db.transaction(async (tx) => {
-    const [existing] = await tx
-      .select()
-      .from(roleMenuAccess)
-      .where(and(eq(roleMenuAccess.role, body.role), eq(roleMenuAccess.menuKey, body.menuKey)));
-
-    if (existing) {
-      await tx
-        .update(roleMenuAccess)
-        .set({ enabled: body.enabled, updatedAt: new Date() })
-        .where(eq(roleMenuAccess.id, existing.id));
-    } else {
-      await tx.insert(roleMenuAccess).values({
-        role: body.role,
-        menuKey: body.menuKey,
-        enabled: body.enabled,
-      });
-    }
+    await tx.insert(roleMenuAccess).values(body).onConflictDoUpdate({
+      target: [roleMenuAccess.role, roleMenuAccess.menuKey],
+      set: { enabled: body.enabled, updatedAt: new Date() },
+    });
 
     await tx.insert(auditEvents).values({
       actorUserId: admin.userId,

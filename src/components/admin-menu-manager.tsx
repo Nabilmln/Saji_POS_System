@@ -260,7 +260,7 @@ export function MenuManager() {
               </div>
               <div className="category-card-center">
                 <strong className="category-card-name" title={category.name}>{category.name}</strong>
-                <span className="category-card-count">{t("{0} menu", { "0": category.menuCount })}</span>
+                <span className="category-card-count">{t(category.menuCount === 1 ? "1 menu" : "{0} menu", { "0": category.menuCount })}</span>
               </div>
               <div className="category-card-divider" aria-hidden="true" />
               <div className="category-card-footer">

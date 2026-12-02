@@ -4,16 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale } from "@/components/locale-provider";
 import { useNotice } from "@/components/ui/notice";
 import { adminApi, jsonRequest } from "@/lib/admin/client";
-import { Alert, Button, LoadingState, Panel } from "@/components/ui/controls";
+import { Alert, LoadingState, Panel, Switch } from "@/components/ui/controls";
 import { DataTable } from "@/components/ui/data-table";
+import { isMenuLocked, ROLE_LABELS, TEAM_ROLES, type ToggleableRole } from "@/lib/rbac";
 
 type MenuAccessRow = {
   menuKey: string;
   label: string;
   panel: "STAFF" | "ADMIN";
-  lockedForCashier: boolean;
-  CASHIER: boolean;
-  MANAGER: boolean;
+  access: Record<ToggleableRole, boolean | null>;
 };
 
 export function AdminMenuAccess() {
@@ -42,16 +41,17 @@ export function AdminMenuAccess() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  async function toggle(menuKey: string, role: "CASHIER" | "MANAGER", current: boolean) {
+  async function toggle(row: MenuAccessRow, role: ToggleableRole, current: boolean) {
+    const { menuKey } = row;
     const id = `${role}:${menuKey}`;
     setBusyKey(id);
     setError("");
     try {
       await adminApi("/api/admin/menu-access", jsonRequest("PATCH", { role, menuKey, enabled: !current }));
       setRows((prev) =>
-        prev.map((row) => (row.menuKey === menuKey ? { ...row, [role]: !current } : row)),
+        prev.map((entry) => entry.menuKey === menuKey ? { ...entry, access: { ...entry.access, [role]: !current } } : entry),
       );
-      setNotice({ text: `Akses menu diperbarui untuk ${role === "MANAGER" ? "Manajer" : "Kasir"}.`, subject: menuKey });
+      setNotice({ text: "Akses menu diperbarui.", subject: t(row.label) });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Gagal memperbarui akses menu.");
     } finally {
@@ -65,7 +65,7 @@ export function AdminMenuAccess() {
         <div className="admin-section-head">
           <div>
             <h2>{t("Akses Menu (RBAC)")}</h2>
-            <p className="muted">{t("Atur fitur yang dapat dilihat oleh Kasir dan Manajer. Pemilik selalu memiliki akses penuh termasuk Log Aktivitas.")}</p>
+            <p className="muted">{t("Atur akses setiap peran ke fitur yang tersedia.")}</p>
           </div>
         </div>
         {error && <Alert role="alert">{t(error)}</Alert>}
@@ -75,30 +75,32 @@ export function AdminMenuAccess() {
           <DataTable
             revision={JSON.stringify(rows)}
             caption={t("Matriks akses menu")}
-            columns={[t("Menu"), t("Area"), t("Kasir"), t("Manajer")]}
+            columns={[t("Menu"), t("Area"), ...TEAM_ROLES.map((role) => t(ROLE_LABELS[role]))]}
           >
             {rows.map((row) => (
               <tr key={row.menuKey}>
-                <th scope="row">{t(row.label)}</th>
-                <td>{t(row.panel === "STAFF" ? "Panel Staf / POS" : "Manajemen")}</td>
+                <th scope="row">
+                  <div>{t(row.label)}</div>
+                  <small className="muted">{row.menuKey}</small>
+                </th>
                 <td>
-                  <Button
-                    className={row.CASHIER ? "primary-button" : "secondary-button"}
-                    disabled={row.lockedForCashier || busyKey === `CASHIER:${row.menuKey}`}
-                    onClick={() => void toggle(row.menuKey, "CASHIER", row.CASHIER)}
-                  >
-                    {row.lockedForCashier ? t("Default (Wajib)") : row.CASHIER ? t("Aktif") : t("Nonaktif")}
-                  </Button>
+                  <span className="admin-pill">
+                    {t(row.panel === "STAFF" ? "Panel Staf / POS" : "Manajemen")}
+                  </span>
                 </td>
-                <td>
-                  <Button
-                    className={row.MANAGER ? "primary-button" : "secondary-button"}
-                    disabled={busyKey === `MANAGER:${row.menuKey}`}
-                    onClick={() => void toggle(row.menuKey, "MANAGER", row.MANAGER)}
-                  >
-                    {row.MANAGER ? t("Aktif") : t("Nonaktif")}
-                  </Button>
-                </td>
+                {TEAM_ROLES.map((role) => {
+                  const enabled = row.access[role];
+                  const locked = isMenuLocked(row.menuKey, role);
+                  return <td key={role}>{enabled === null ? <span aria-label={t("Tidak tersedia")}>—</span> :
+                    <Switch
+                      label={`${t(row.label)} (${t(ROLE_LABELS[role])})`}
+                      checked={enabled}
+                      disabled={locked || Boolean(busyKey)}
+                      stateLabels={locked ? { on: "Wajib", off: "Nonaktif" } : undefined}
+                      onChange={() => void toggle(row, role, enabled)}
+                    />}
+                  </td>;
+                })}
               </tr>
             ))}
           </DataTable>

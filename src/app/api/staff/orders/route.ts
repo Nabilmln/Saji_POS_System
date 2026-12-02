@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { diningTables, orderItems, orders, tableSessions } from "@/db/schema";
 import { apiPage, apiValidationError } from "@/lib/api-response";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 
 const querySchema = z.strictObject({
   status: z.enum(["ALL", "PENDING", "PREPARING", "SERVED"]).default("PENDING"),
@@ -17,7 +17,7 @@ const querySchema = z.strictObject({
 });
 
 export async function GET(request: Request) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos");
   if (staff instanceof Response) return staff;
   const parsed = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) return apiValidationError(parsed.error);

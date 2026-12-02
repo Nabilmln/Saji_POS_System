@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { auditEvents, diningTables, reservations, tableSessions } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
 import { apiPage, apiError, apiSuccess, apiValidationError } from "@/lib/api-response";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 
 const querySchema = z.strictObject({
   status: z.enum(["RESERVED", "CHECKED_IN", "CANCELLED"]).optional(),
@@ -22,7 +22,7 @@ const createSchema = z.strictObject({
 });
 
 export async function GET(request: Request) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos/reservations");
   if (staff instanceof Response) return staff;
   const parsed = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) return apiValidationError(parsed.error);
@@ -41,7 +41,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos/reservations");
   if (staff instanceof Response) return staff;
   const body = await parseBody(request, createSchema);
   if (body instanceof Response) return body;

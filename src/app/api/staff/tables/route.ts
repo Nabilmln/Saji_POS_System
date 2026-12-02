@@ -2,11 +2,11 @@ import { and, asc, eq, ilike, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { diningTables, orderItems, orders, storeSettings, tableSessions } from "@/db/schema";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { calculateBill } from "@/lib/billing";
 
 export async function GET(request: Request) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos");
   if (staff instanceof Response) return staff;
   const url = new URL(request.url);
   const status = url.searchParams.get("status");

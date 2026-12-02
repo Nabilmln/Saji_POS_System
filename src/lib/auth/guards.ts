@@ -1,10 +1,10 @@
 import "server-only";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { connection } from "next/server";
 import { apiError } from "@/lib/api-response";
 import { db } from "@/db";
 import { roleMenuAccess, staffProfiles } from "@/db/schema";
-import { getDefaultMenuEnabled } from "@/lib/rbac";
+import { canAssignMenu, isMenuEnabled, isMenuLocked, MENU_DEFINITIONS } from "@/lib/rbac";
 import { hasValidMutationOrigin, authorizeStaff, type StaffIdentity, type StaffRole } from "./access";
 import { auth } from "./server";
 
@@ -31,26 +31,28 @@ export function requireAccount(request: Request) {
   return requireRole(request, null);
 }
 
-export function requireStaff(request: Request) {
-  return requireRole(request, "CASHIER");
-}
-
 export function requireAdmin(request: Request) {
   return requireRole(request, "ADMIN");
 }
 
-export async function requireMenuAccess(request: Request, menuKey: string): Promise<StaffIdentity | Response> {
+export async function requireMenuAccess(request: Request, menuKey: string, alternateMenuKey?: string): Promise<StaffIdentity | Response> {
   const account = await requireRole(request, null);
   if (account instanceof Response) return account;
   if (account.role === "ADMIN") return account;
 
-  const [override] = await db
-    .select({ enabled: roleMenuAccess.enabled })
-    .from(roleMenuAccess)
-    .where(and(eq(roleMenuAccess.role, account.role), eq(roleMenuAccess.menuKey, menuKey)))
-    .limit(1);
+  const role = account.role;
+  const menus = MENU_DEFINITIONS.filter((menu) =>
+    (menu.key === menuKey || menu.key === alternateMenuKey) && canAssignMenu(menu, role));
+  if (!menus.length) return apiError(403, "FORBIDDEN", "Menu access required");
+  if (menus.some((menu) => isMenuLocked(menu.key, role))) return account;
 
-  const allowed = override ? override.enabled : getDefaultMenuEnabled(menuKey, account.role);
+  const overrides = await db
+    .select({ menuKey: roleMenuAccess.menuKey, enabled: roleMenuAccess.enabled })
+    .from(roleMenuAccess)
+    .where(and(eq(roleMenuAccess.role, role), inArray(roleMenuAccess.menuKey, menus.map((menu) => menu.key))));
+
+  const allowed = menus.some((menu) =>
+    isMenuEnabled(menu, role, overrides.find((override) => override.menuKey === menu.key)?.enabled));
   if (!allowed) {
     return apiError(403, "FORBIDDEN", "Menu access required");
   }

@@ -32,8 +32,8 @@ export function LoginForm() {
       }
       const result = await authClient.signIn.email({ email: email.trim(), password });
       if (result.error) { setError("Email atau kata sandi tidak sesuai."); return; }
-      const account = await adminApi<{ role: "ADMIN" | "MANAGER" | "CASHIER" }>("/api/me");
-      router.replace(account.role === "ADMIN" ? "/admin/reports" : "/pos");
+      const account = await adminApi<{ home: string }>("/api/staff/menu-access");
+      router.replace(account.home);
       router.refresh();
     } catch (cause) {
       if (!resetting && isAuthApiError(cause) && cause.status === 401) {
@@ -64,7 +64,7 @@ export function LoginForm() {
       <Button className="primary-button full-width" disabled={busy}>{busy ? t("Memproses…") : resetting ? t("Kirim tautan pengaturan") : t("Masuk")}</Button>
       {resetting && <Button type="button" className="text-button" disabled={busy} onClick={() => { setResetting(false); setError(""); setNotice(""); }}>{t("Kembali ke masuk")}</Button>}
     </form>
-    <p className="login-footnote">{t("Akun kasir dibuat oleh pemilik. Tidak ada pendaftaran mandiri.")}</p>
+    <p className="login-footnote">{t("Akun tim dibuat oleh pemilik. Tidak ada pendaftaran mandiri.")}</p>
     </section>
   </main>;
 }

@@ -4,20 +4,21 @@ import { db } from "@/db";
 import { auditEvents, staffProfiles } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireMenuAccess } from "@/lib/auth/guards";
+import { requireAdmin } from "@/lib/auth/guards";
 import { auth } from "@/lib/auth/server";
+import { TEAM_ROLES } from "@/lib/rbac";
 
 const patchSchema = z.strictObject({
   displayName: z.string().trim().min(1).max(120).optional(),
   phone: z.string().trim().max(30).nullable().optional(),
   address: z.string().trim().max(500).nullable().optional(),
   employmentStatus: z.enum(["ACTIVE", "ON_LEAVE", "INACTIVE"]).optional(),
-  role: z.enum(["CASHIER", "MANAGER"]).optional(),
+  role: z.enum(TEAM_ROLES).optional(),
   isActive: z.boolean().optional(),
 }).refine((value) => Object.keys(value).length > 0);
 
 export async function PATCH(request: Request, context: { params: Promise<{ userId: string }> }) {
-  const admin = await requireMenuAccess(request, "/admin/staff");
+  const admin = await requireAdmin(request);
   if (admin instanceof Response) return admin;
   const { userId } = await context.params;
   if (!z.uuid().safeParse(userId).success) return apiError(404, "STAFF_NOT_FOUND", "Staff account not found");
@@ -39,8 +40,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
     await tx.insert(auditEvents).values({
       actorUserId: admin.userId, actorType: "STAFF", action: "STAFF_UPDATED",
       entityType: "STAFF_PROFILE", entityId: userId,
-      details: { before: { displayName: profile.displayName, isActive: profile.isActive },
-        after: { displayName: updated.displayName, isActive: updated.isActive } },
+      details: { before: { displayName: profile.displayName, isActive: profile.isActive, role: profile.role },
+        after: { displayName: updated.displayName, isActive: updated.isActive, role: updated.role } },
     });
     return apiSuccess({
       userId: updated.userId,
@@ -56,7 +57,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
 }
 
 export async function DELETE(request: Request, context: { params: Promise<{ userId: string }> }) {
-  const admin = await requireMenuAccess(request, "/admin/staff");
+  const admin = await requireAdmin(request);
   if (admin instanceof Response) return admin;
   const { userId } = await context.params;
   if (!z.uuid().safeParse(userId).success) return apiError(404, "STAFF_NOT_FOUND", "Staff account not found");
@@ -65,10 +66,10 @@ export async function DELETE(request: Request, context: { params: Promise<{ user
     if (!profile || profile.deletedAt) return apiError(404, "STAFF_NOT_FOUND", "Staff account not found");
     if (profile.role === "ADMIN") return apiError(409, "OWNER_PROTECTED", "The exclusive owner account cannot be deleted");
     try {
-      const result = await auth.admin.banUser({ userId, banReason: "Deleted cashier account" });
-      if (result.error) return apiError(503, "AUTH_UNAVAILABLE", "Cashier access could not be revoked");
+      const result = await auth.admin.banUser({ userId, banReason: "Deleted team account" });
+      if (result.error) return apiError(503, "AUTH_UNAVAILABLE", "Staff access could not be revoked");
     } catch {
-      return apiError(503, "AUTH_UNAVAILABLE", "Cashier access could not be revoked");
+      return apiError(503, "AUTH_UNAVAILABLE", "Staff access could not be revoked");
     }
     const deletedAt = new Date();
     await tx.update(staffProfiles).set({ isActive: false, deletedAt, updatedAt: deletedAt }).where(eq(staffProfiles.userId, userId));

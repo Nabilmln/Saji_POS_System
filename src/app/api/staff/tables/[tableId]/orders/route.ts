@@ -3,12 +3,12 @@ import { z } from "zod";
 import { db } from "@/db";
 import { categories, diningTables, menuItems, orderItems, orders, reservations, tableSessions } from "@/db/schema";
 import { apiError, apiSuccess, apiValidationError } from "@/lib/api-response";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { manualOrderFingerprint } from "@/lib/checkout";
 import { manualOrderSchema } from "@/lib/contracts";
 
 export async function POST(request: Request, context: { params: Promise<{ tableId: string }> }) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos");
   if (staff instanceof Response) return staff;
   const { tableId } = await context.params;
   if (!z.uuid().safeParse(tableId).success) return apiError(404, "TABLE_NOT_FOUND", "Table not found");

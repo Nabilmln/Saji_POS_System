@@ -4,11 +4,11 @@ import { db } from "@/db";
 import { auditEvents, diningTables, orderItems, orders, payments, tableSessions } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { voidSchema } from "@/lib/contracts";
 
 export async function POST(request: Request, context: { params: Promise<{ itemId: string }> }) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos");
   if (staff instanceof Response) return staff;
   const { itemId } = await context.params;
   if (!z.uuid().safeParse(itemId).success) return apiError(404, "ORDER_ITEM_NOT_FOUND", "Order item not found");

@@ -15,6 +15,7 @@
   overflow: hidden !important;
   display: flex !important;
   flex-direction: column !important;
+  z-index: 100;
 }
 
 .pos-order-modal-dialog::backdrop {

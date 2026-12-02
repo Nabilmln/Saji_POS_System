@@ -23,10 +23,11 @@ import { EntryHeader } from "@/components/ui/entry-header";
 import { Button, LoadingState } from "@/components/ui/controls";
 import { adminApi, AdminApiError } from "@/lib/admin/client";
 import { authClient } from "@/lib/auth/client";
-import type { StaffRole } from "@/lib/auth/access";
+import { ROLE_LABELS, type StaffRole } from "@/lib/rbac";
 
 type NavLink = { href: string; label: string; icon: ReactNode };
 type NavGroup = { label: string; links: NavLink[] };
+type WorkspaceAccess = { displayName: string; role: StaffRole; enabledMenus: string[]; home: string };
 
 const ADMIN_GROUPS: NavGroup[] = [
   {
@@ -59,6 +60,7 @@ const STAFF_BASE_GROUPS: NavGroup[] = [
     label: "Pelayanan",
     links: [
       { href: "/pos", label: "Meja & Pesanan", icon: <SquaresFourIcon size={19} weight="fill" /> },
+      { href: "/pos/serving", label: "Penyajian", icon: <ForkKnifeIcon size={19} /> },
       { href: "/pos/reservations", label: "Reservasi", icon: <CalendarBlankIcon size={19} weight="fill" /> },
     ],
   },
@@ -66,7 +68,7 @@ const STAFF_BASE_GROUPS: NavGroup[] = [
     label: "Riwayat & Absensi",
     links: [
       { href: "/pos/transactions", label: "Riwayat Transaksi", icon: <ReceiptIcon size={19} weight="fill" /> },
-      { href: "/pos/attendance", label: "Absensi", icon: <ClockIcon size={19} weight="fill" /> },
+      { href: "/pos/attendance", label: "Absensi Saya", icon: <ClockIcon size={19} weight="fill" /> },
     ],
   },
 ];
@@ -75,12 +77,11 @@ const STAFF_MANAGEMENT_LINKS: NavLink[] = [
   { href: "/admin/reports", label: "Dashboard", icon: <ChartLineUpIcon size={19} weight="fill" /> },
   { href: "/admin/menus", label: "Menu & Kategori", icon: <ForkKnifeIcon size={19} weight="fill" /> },
   { href: "/admin/tables", label: "Meja & QR", icon: <QrCodeIcon size={19} weight="fill" /> },
-  { href: "/admin/settings", label: "Diskon & Pajak", icon: <TagIcon size={19} weight="fill" /> },
   { href: "/admin/attendance", label: "Absensi Karyawan", icon: <ClockIcon size={19} weight="fill" /> },
-  { href: "/admin/staff", label: "Manajemen Pengguna", icon: <UsersIcon size={19} weight="fill" /> },
 ];
 
 function resolveMenuKey(pathname: string): string {
+  if (pathname === "/admin") return "/admin/reports";
   if (pathname === "/pos" || pathname.startsWith("/pos/tables") || pathname.startsWith("/pos/payments")) return "/pos";
   if (pathname.startsWith("/pos/reservations")) return "/pos/reservations";
   if (pathname.startsWith("/pos/transactions")) return "/pos/transactions";
@@ -89,72 +90,47 @@ function resolveMenuKey(pathname: string): string {
 }
 
 export function StaffFrame({
-  role: expectedRole,
   panel,
   children,
 }: {
-  role?: "ADMIN" | "CASHIER";
-  panel?: "ADMIN" | "STAFF";
+  panel: "ADMIN" | "STAFF";
   children: ReactNode;
 }) {
   const { t } = useLocale();
   const pathname = usePathname();
   const router = useRouter();
   const loginPath = "/login";
-  const targetPanel = panel ?? (expectedRole === "ADMIN" ? "ADMIN" : "STAFF");
-
-  const [name, setName] = useState("");
-  const [actualRole, setActualRole] = useState<StaffRole | null>(null);
-  const [enabledMenus, setEnabledMenus] = useState<string[] | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "login" | "forbidden" | "error">("loading");
+  const [result, setResult] = useState<{
+    pathname: string;
+    account?: WorkspaceAccess;
+    state: "ready" | "login" | "forbidden" | "error";
+  }>();
   const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      adminApi<{ displayName: string; role: StaffRole }>("/api/me"),
-      adminApi<{ enabledMenus: string[] }>("/api/staff/menu-access"),
-    ])
-      .then(([user, access]) => {
+    adminApi<WorkspaceAccess>("/api/staff/menu-access")
+      .then((account) => {
         if (!active) return;
-        setName(user.displayName);
-        setActualRole(user.role);
-        setEnabledMenus(access.enabledMenus);
-
-        if (user.role === "ADMIN") {
-          setState(pathname.startsWith("/pos") ? "forbidden" : "ready");
-          return;
-        }
-
-        if (pathname.startsWith("/admin/access") || pathname.startsWith("/admin/logs")) {
-          setState("forbidden");
-          return;
-        }
-
-        const key = resolveMenuKey(pathname);
-        if (!access.enabledMenus.includes(key)) {
-          setState("forbidden");
-          return;
-        }
-
-        setState("ready");
+        setResult({ pathname, account, state: account.enabledMenus.includes(resolveMenuKey(pathname)) ? "ready" : "forbidden" });
       })
       .catch((cause: unknown) => {
         if (!active) return;
-        setState(
-          cause instanceof AdminApiError && cause.status === 401
+        setResult({ pathname, state: cause instanceof AdminApiError && cause.status === 401
             ? "login"
             : cause instanceof AdminApiError && cause.status === 403
               ? "forbidden"
-              : "error",
-        );
+              : "error" });
       });
     return () => {
       active = false;
     };
   }, [pathname]);
 
-  const shellRole = actualRole === "ADMIN" ? "Admin" : targetPanel === "ADMIN" && !actualRole ? "Admin" : "Kasir";
+  const currentResult = result?.pathname === pathname ? result : undefined;
+  const state = currentResult?.state ?? "loading";
+  const account = currentResult?.account;
+  const shellRole = account?.role ?? (panel === "ADMIN" ? "ADMIN" : "STAFF");
 
   if (state === "loading") {
     return (
@@ -164,7 +140,7 @@ export function StaffFrame({
     );
   }
 
-  if (state !== "ready" || !actualRole) {
+  if (state !== "ready" || !account) {
     return (
       <main className="entry-page">
         <EntryHeader />
@@ -179,18 +155,19 @@ export function StaffFrame({
         {state === "error" ? (
           <Button onClick={() => window.location.reload()}>{t("Coba Lagi")}</Button>
         ) : (
-          <Link className="primary-button" href={state === "forbidden" && actualRole ? (actualRole === "ADMIN" ? "/admin/reports" : "/pos") : loginPath}>
-            {t(state === "forbidden" && actualRole ? "Kembali ke Beranda" : "Masuk")}
+          <Link className="primary-button" href={account?.home ?? loginPath}>
+            {t(account ? "Kembali ke Beranda" : "Masuk")}
           </Link>
         )}
       </main>
     );
   }
 
-  const allowedSet = new Set(enabledMenus ?? []);
+  const { role: actualRole, displayName: name, enabledMenus } = account;
+  const allowedSet = new Set(enabledMenus);
   const groups: NavGroup[] =
     actualRole === "ADMIN"
-      ? ADMIN_GROUPS
+      ? [...ADMIN_GROUPS, ...STAFF_BASE_GROUPS]
       : [
           ...STAFF_BASE_GROUPS.map((group) => ({
             ...group,
@@ -205,14 +182,14 @@ export function StaffFrame({
   const links = groups.flatMap((group) => group.links);
   const activeKey = resolveMenuKey(pathname);
   const current = links.find((link) => link.href === activeKey);
-  const roleCaption = actualRole === "ADMIN" ? "Pemilik eksklusif" : actualRole === "MANAGER" ? "Manajer" : "Kasir";
+  const roleCaption = actualRole === "ADMIN" ? "Pemilik eksklusif" : ROLE_LABELS[actualRole];
 
   const navigation = (
     <>
       {groups.map((group, index) => (
         <div className="staff-nav-group" role="group" aria-labelledby={`navigation-${actualRole}-${index}`} key={group.label}>
           <p className="staff-nav-label" id={`navigation-${actualRole}-${index}`}>{t(group.label)}</p>
-          {group.links.map((link) => (
+          <div className="staff-nav-links">{group.links.map((link) => (
             <Link
               className={`staff-nav-item ${current?.href === link.href ? "active" : ""}`}
               href={link.href}
@@ -224,7 +201,7 @@ export function StaffFrame({
               {link.icon}
               <span>{t(link.label)}</span>
             </Link>
-          ))}
+          ))}</div>
         </div>
       ))}
       <div className="staff-account-block" title={name}>
@@ -256,7 +233,7 @@ export function StaffFrame({
 
   return (
     <StaffShell
-      role={actualRole === "ADMIN" ? "Admin" : "Kasir"}
+      role={actualRole}
       title={pathname.startsWith("/pos/payments") ? t("Pembayaran Tunai") : current?.label ?? "Saji"}
       navigation={navigation}
     >

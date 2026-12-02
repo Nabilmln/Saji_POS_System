@@ -5,13 +5,13 @@ import { auditEvents, staffProfiles } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
 import { cashierAccountSchema } from "@/lib/admin/staff-contracts";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireMenuAccess } from "@/lib/auth/guards";
+import { requireAdmin } from "@/lib/auth/guards";
 import { auth } from "@/lib/auth/server";
 
 const passwordSchema = z.strictObject({ password: cashierAccountSchema.shape.password });
 
 export async function POST(request: Request, context: { params: Promise<{ userId: string }> }) {
-  const admin = await requireMenuAccess(request, "/admin/staff");
+  const admin = await requireAdmin(request);
   if (admin instanceof Response) return admin;
   const { userId } = await context.params;
   if (!z.uuid().safeParse(userId).success) return apiError(404, "STAFF_NOT_FOUND", "Staff account not found");
@@ -24,11 +24,11 @@ export async function POST(request: Request, context: { params: Promise<{ userId
     try {
       // Revoke first: a failed password change must not leave a newly changed password with old sessions.
       const revoked = await auth.admin.revokeUserSessions({ userId });
-      if (revoked.error) return apiError(503, "AUTH_UNAVAILABLE", "Cashier sessions could not be revoked");
+      if (revoked.error) return apiError(503, "AUTH_UNAVAILABLE", "Staff sessions could not be revoked");
       const changed = await auth.admin.setUserPassword({ userId, newPassword: body.password });
-      if (changed.error) return apiError(503, "AUTH_PASSWORD_FAILED", "Cashier password could not be changed");
+      if (changed.error) return apiError(503, "AUTH_PASSWORD_FAILED", "Staff password could not be changed");
     } catch {
-      return apiError(503, "AUTH_PASSWORD_FAILED", "Cashier password could not be changed; existing sessions may have been revoked");
+      return apiError(503, "AUTH_PASSWORD_FAILED", "Staff password could not be changed; existing sessions may have been revoked");
     }
     await tx.insert(auditEvents).values({
       actorUserId: admin.userId, actorType: "STAFF", action: "STAFF_PASSWORD_RESET",

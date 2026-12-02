@@ -4,7 +4,7 @@ import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { db } from "@/db";
 import { diningTables, payments, tableSessions } from "@/db/schema";
 import { apiPage, apiError, apiValidationError } from "@/lib/api-response";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { reportBounds } from "@/lib/admin/report-range";
 
 const querySchema = z.strictObject({
@@ -15,7 +15,7 @@ const querySchema = z.strictObject({
 });
 
 export async function GET(request: Request) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos/transactions");
   if (staff instanceof Response) return staff;
   const parsed = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) return apiValidationError(parsed.error);

@@ -89,7 +89,7 @@ test("owner sees cashier email, resets credentials, and deletes access with two 
     await row.getByRole("button", { name: "Atur kata sandi", exact: true }).click();
     await page.getByLabel("Kata sandi baru", { exact: true }).fill(newPassword);
     await page.getByRole("button", { name: "Simpan kata sandi", exact: true }).click();
-    await expect(page.locator(".toast[role=status]")).toContainText("Kata sandi kasir diperbarui");
+    await expect(page.locator(".toast[role=status]")).toContainText("Kata sandi pengguna diperbarui");
     await expect(page.locator(".credential-preview input[readonly]").last()).toHaveValue(newPassword);
     expect((await call(cashier.request, "/staff/me")).status()).toBe(401);
     expect((await cashier.request.post("/api/auth/sign-in/email", { data: { email, password }, headers: { Origin: "http://localhost:3100" } })).status()).toBe(401);
@@ -106,7 +106,7 @@ test("owner sees cashier email, resets credentials, and deletes access with two 
     await page.screenshot({ path: testInfo.outputPath("delete-cashier-review.png") });
     await confirmDelete(page, "Revision Cashier");
     await expect(row).toHaveCount(0);
-    await expect(page.locator(".toast[role=status]")).toContainText("Akun kasir dihapus");
+    await expect(page.locator(".toast[role=status]")).toContainText("Akun pengguna dihapus");
     expect((await call(cashier.request, "/staff/me")).status()).toBe(401);
     expect((await cashier.request.post("/api/auth/sign-in/email", { data: { email, password: newPassword }, headers: { Origin: "http://localhost:3100" } })).status()).toBe(401);
     expect((await call(page.request, `/admin/staff/${account.userId}`, "PATCH", { isActive: true })).status()).toBe(404);

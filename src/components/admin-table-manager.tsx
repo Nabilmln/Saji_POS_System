@@ -144,7 +144,7 @@ export function TableManager() {
       description={t("Atur nomor meja dan unduh kode QR unik untuk meja yang aktif.")}
       actions={<Button className="primary-button" disabled={busy} onClick={() => begin()}>{t("Tambah Meja")}</Button>}
     >
-      <section className="admin-table-list" aria-label={t("Daftar meja")}>
+      <section className="admin-table-list">
         {loading ? (
           <LoadingState variant="cards">{t("Memuat meja…")}</LoadingState>
         ) : !tables.length ? (

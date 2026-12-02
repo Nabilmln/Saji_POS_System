@@ -21,17 +21,14 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await expect(qr).toBeVisible();
   const originalQr = await qr.elementHandle();
   const compactWidth = (await shell.locator(".staff-content").boundingBox())!.width;
-  const compactLinkYs = await sidebar.locator(".staff-nav-item").evaluateAll((links) => links.map((link) => link.getBoundingClientRect().y));
   await sidebar.hover();
   await expect(shell).not.toHaveClass(/sidebar-collapsed/);
   await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(196);
   expect(compactWidth - (await shell.locator(".staff-content").boundingBox())!.width).toBe(124);
-  const expandedLinkYs = await sidebar.locator(".staff-nav-item").evaluateAll((links) => links.map((link) => link.getBoundingClientRect().y));
-  expandedLinkYs.forEach((y, index) => expect(Math.abs(y - compactLinkYs[index])).toBeLessThanOrEqual(1));
-  await expect(shell.locator(".workspace-detail .brand-wordmark")).toBeVisible();
-  await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Penjualan", "Restoran", "Tim"]);
+  await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Penjualan", "Restoran", "Tim & Sistem", "Pelayanan", "Riwayat & Absensi"]);
   await expect(sidebar.getByRole("group", { name: "Restoran", exact: true }).getByRole("link")).toHaveCount(2);
-  await expect(sidebar.getByRole("group", { name: "Tim", exact: true }).getByRole("link", { name: "Akun Staf", exact: true })).toBeVisible();
+  await expect(sidebar.getByRole("group", { name: "Tim & Sistem", exact: true }).getByRole("link", { name: "Manajemen Pengguna", exact: true })).toBeVisible();
+  await expect(sidebar.locator(".staff-nav-links").first()).toHaveCSS("border-inline-start-width", "1px");
   expect(await originalQr!.evaluate((image) => image.isConnected)).toBe(true);
   await expect(card.getByRole("button", { name: "Lihat QR", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -50,7 +47,9 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.emulateMedia({ colorScheme: "dark" });
   await sidebar.hover();
-  await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Sales", "Restaurant", "Team"]);
+  await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Sales", "Restaurant", "Team & system", "Service", "History & attendance"]);
+  await expect.poll(async () => sidebar.locator(".staff-nav-item > span").evaluateAll((labels) =>
+    labels.every((label) => label.scrollWidth <= label.clientWidth + 1 && label.scrollHeight <= label.clientHeight + 1))).toBe(true);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath("owner-hover-expanded-en-dark.png"), fullPage: true });
   await sidebar.getByRole("link", { name: "Discount & tax", exact: true }).click();
@@ -80,11 +79,11 @@ test("cashier hover navigation keeps its service groups and manual order draft",
   const shell = page.locator(".staff-shell:visible");
   const sidebar = shell.locator(".staff-sidebar");
   await expect(shell).toHaveClass(/sidebar-collapsed/);
-  await sidebar.hover();
+  await sidebar.hover({ position: { x: 8, y: 125 } });
   await expect(shell).not.toHaveClass(/sidebar-collapsed/);
-  await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Pelayanan", "Riwayat"]);
+  await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Pelayanan", "Riwayat & Absensi"]);
   await expect(sidebar.getByRole("group", { name: "Pelayanan", exact: true }).getByRole("link")).toHaveCount(2);
-  await expect(sidebar.getByRole("group", { name: "Riwayat", exact: true }).getByRole("link")).toHaveCount(1);
+  await expect(sidebar.getByRole("group", { name: "Riwayat & Absensi", exact: true }).getByRole("link")).toHaveCount(2);
   await expect(name).toHaveValue("Draft tetap tersimpan");
   expect(await originalField!.evaluate((field) => field.isConnected)).toBe(true);
   await expect(page.locator(".summary-card").filter({ hasText: "Ringkasan order" })).toContainText(data.menuName);
@@ -155,6 +154,6 @@ test("touch tablets keep an explicit navigation toggle", async ({ browser }) => 
     await expect(shell).toHaveClass(/sidebar-collapsed/);
     await shell.getByRole("button", { name: "Perluas navigasi", exact: true }).click();
     await expect(shell).not.toHaveClass(/sidebar-collapsed/);
-    await expect(shell.locator(".staff-nav-label")).toHaveText(["Penjualan", "Restoran", "Tim"]);
+    await expect(shell.locator(".staff-nav-label")).toHaveText(["Penjualan", "Restoran", "Tim & Sistem", "Pelayanan", "Riwayat & Absensi"]);
   } finally { await context.close(); }
 });

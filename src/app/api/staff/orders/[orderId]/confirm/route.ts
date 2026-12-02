@@ -3,10 +3,10 @@ import { z } from "zod";
 import { db } from "@/db";
 import { diningTables, orderItems, orders, tableSessions } from "@/db/schema";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 
 export async function POST(request: Request, context: { params: Promise<{ orderId: string }> }) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos");
   if (staff instanceof Response) return staff;
   const { orderId } = await context.params;
   if (!z.uuid().safeParse(orderId).success) return apiError(404, "ORDER_NOT_FOUND", "Order not found");

@@ -3,10 +3,10 @@ import { z } from "zod";
 import { db } from "@/db";
 import { payments } from "@/db/schema";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos/transactions");
   if (staff instanceof Response) return staff;
   const { id } = await context.params;
   if (!z.uuid().safeParse(id).success) return apiError(404, "PAYMENT_NOT_FOUND", "Payment not found");

@@ -3,6 +3,7 @@
 import { useLocale } from "@/components/locale-provider";
 
 import Link from "next/link";
+import { ROLE_LABELS, type StaffRole } from "@/lib/rbac";
 import { createContext, Suspense, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { QrCodeIcon, ReceiptIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
@@ -45,7 +46,7 @@ export function CustomerShell({ tableNumber, children, footer, revision }: {
 }
 
 export function StaffShell({ role, title, navigation, children }: {
-  role: "Kasir" | "Admin"; title: string; navigation: ReactNode; children: ReactNode;
+  role: StaffRole; title: string; navigation: ReactNode; children: ReactNode;
 }) {
   const { t } = useLocale();
   const content = useRef<HTMLElement>(null);
@@ -73,8 +74,8 @@ export function StaffShell({ role, title, navigation, children }: {
     try { localStorage.setItem("saji:sidebar-collapsed", String(next)); } catch { /* Keep the preference for this workspace. */ }
   }
   return <NoticeProvider><ConfirmationProvider><DetailTarget value={target}><HeaderActionTarget value={headerTarget}><div className={`staff-shell${navigationCollapsed ? " sidebar-collapsed" : ""}${hoverNavigation ? " hover-navigation" : ""}`}>
-    <header className="workspace-heading workspace-toolbar"><div className="workspace-title"><Button type="button" className="icon-button navigation-toggle" aria-label={t(navigationCollapsed ? "Perluas navigasi" : "Ciutkan navigasi")} title={t(navigationCollapsed ? "Perluas navigasi" : "Ciutkan navigasi")} aria-expanded={!navigationCollapsed} aria-controls={navigationId} onClick={toggleNavigation}><SidebarSimpleIcon size={20} aria-hidden="true" /></Button><h1>{t(title)}</h1></div><div className="workspace-header-actions"><div ref={setHeaderTarget} className="workspace-header-slot" /><span className="workspace-role">{role === "Admin" ? t("Pemilik") : t("Kasir")}</span><LanguageSwitch /></div></header>
-    <aside className="staff-sidebar" aria-label={t("Navigasi {0}", { "0": t(role) })}
+    <header className="workspace-heading workspace-toolbar"><div className="workspace-title"><Button type="button" className="icon-button navigation-toggle" aria-label={t(navigationCollapsed ? "Perluas navigasi" : "Ciutkan navigasi")} title={t(navigationCollapsed ? "Perluas navigasi" : "Ciutkan navigasi")} aria-expanded={!navigationCollapsed} aria-controls={navigationId} onClick={toggleNavigation}><SidebarSimpleIcon size={20} aria-hidden="true" /></Button><h1>{t(title)}</h1></div><div className="workspace-header-actions"><div ref={setHeaderTarget} className="workspace-header-slot" /><span className="workspace-role">{t(ROLE_LABELS[role])}</span><LanguageSwitch /></div></header>
+    <aside className="staff-sidebar" aria-label={t("Navigasi {0}", { "0": t(ROLE_LABELS[role]) })}
       onPointerEnter={(event) => { if (event.pointerType !== "touch") setSidebarHovered(true); }}
       onPointerLeave={() => setSidebarHovered(false)}
       onFocusCapture={(event) => setSidebarFocused(event.target.matches(":focus-visible"))}
@@ -83,7 +84,7 @@ export function StaffShell({ role, title, navigation, children }: {
       <nav id={navigationId}>{navigation}</nav>
     </aside>
     <main ref={content} className="staff-content">{children}</main>
-    <aside ref={setTarget} className="workspace-detail" tabIndex={0} aria-label={role === "Admin" ? t("Detail pemilik") : t("Detail kasir")}><div className="detail-placeholder">{role === "Admin" ? <QrCodeIcon size={32} weight="light" /> : <ReceiptIcon size={32} weight="light" />}<h2>{t("Rincian pilihan")}</h2><p>{role === "Admin" ? t("Pilih item di area utama untuk melihat rinciannya.") : t("Pilih meja atau transaksi untuk melihat pesanan, tagihan, atau struk.")}</p></div></aside>
+    <aside ref={setTarget} className="workspace-detail" tabIndex={0} aria-label={role === "ADMIN" ? t("Detail pemilik") : t("Rincian pilihan")}><div className="detail-placeholder">{role === "ADMIN" ? <QrCodeIcon size={32} weight="light" /> : <ReceiptIcon size={32} weight="light" />}<h2>{t("Rincian pilihan")}</h2><p>{role === "CASHIER" ? t("Pilih meja atau transaksi untuk melihat pesanan, tagihan, atau struk.") : t("Pilih item di area utama untuk melihat rinciannya.")}</p></div></aside>
     <Suspense fallback={null}><EntranceMotion target={content} /></Suspense>
   </div></HeaderActionTarget></DetailTarget></ConfirmationProvider></NoticeProvider>;
 }

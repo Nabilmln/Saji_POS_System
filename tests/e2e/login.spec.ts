@@ -26,13 +26,14 @@ test("one login routes by the stored account role and keeps owner access exclusi
     expect(identity.status()).toBe(200);
     expect(identity.headers()["cache-control"]).toBe("no-store");
     expect((await identity.json()).data.role).toBe(role === "admin" ? "ADMIN" : "CASHIER");
-    const forbiddenApi = role === "admin" ? "/staff/me" : "/admin/me";
-    expect((await call(page.request, forbiddenApi)).status()).toBe(403);
+    expect((await call(page.request, "/staff/me")).status()).toBe(200);
+    expect((await call(page.request, "/admin/me")).status()).toBe(role === "admin" ? 200 : 403);
     expect((await call(page.request, "/auth/sign-up/email", "POST", { email: "blocked@example.test", password: "not-a-live-password", name: "Blocked" })).status()).toBe(403);
     if (role === "cashier") expect((await call(page.request, "/admin/staff", "POST", { role: "ADMIN" })).status()).toBe(403);
-    await expect(page.locator(role === "admin" ? ".staff-sidebar a[href^='/pos']" : ".staff-sidebar a[href^='/admin']")).toHaveCount(0);
+    if (role === "admin") await expect(page.locator(".staff-sidebar a[href='/pos']")).toBeVisible();
+    else await expect(page.locator(".staff-sidebar a[href^='/admin']")).toHaveCount(0);
     await page.goto(role === "admin" ? "/pos" : "/admin/reports");
-    await expect(page.getByRole("heading", { name: "Akses ditolak", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: role === "admin" ? "Meja & Pesanan" : "Akses ditolak", exact: true })).toBeVisible();
     await page.goto(destination);
     await page.reload();
     await expect(page.locator(".staff-account-block")).toBeVisible();

@@ -7,11 +7,12 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { adminApi, adminPage, AdminApiError, jsonRequest } from "@/lib/admin/client";
 import { usePagination } from "@/lib/use-pagination";
 import { formatDate } from "@/lib/time";
-import { PasswordInput, Pagination, Panel, Button, Alert, Input, LoadingState } from "@/components/ui/controls";
+import { PasswordInput, Pagination, Panel, Button, Alert, Input, LoadingState, Selection, Textarea } from "@/components/ui/controls";
 import { DataTable, TableAction, TableActions } from "@/components/ui/data-table";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DetailPane } from "@/components/app-shells";
+import { ROLE_LABELS, TEAM_ROLES, type StaffRole, type ToggleableRole } from "@/lib/rbac";
 
 type Staff = {
   userId: string;
@@ -19,16 +20,16 @@ type Staff = {
   displayName: string;
   phone: string | null;
   address: string | null;
-  role: "ADMIN" | "MANAGER" | "CASHIER";
+  role: StaffRole;
   employmentStatus: "ACTIVE" | "ON_LEAVE" | "INACTIVE";
   isActive: boolean;
   createdAt: string;
 };
 
-function roleLabel(role: Staff["role"]) {
-  if (role === "ADMIN") return "Admin";
-  if (role === "MANAGER") return "Manajer";
-  return "Kasir";
+function employmentLabel(status: Staff["employmentStatus"]) {
+  if (status === "ON_LEAVE") return "Cuti";
+  if (status === "INACTIVE") return "Nonaktif";
+  return "Aktif";
 }
 
 export function StaffManager() {
@@ -43,7 +44,7 @@ export function StaffManager() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [role, setRole] = useState<"CASHIER" | "MANAGER">("CASHIER");
+  const [role, setRole] = useState<ToggleableRole>("STAFF");
   const [employmentStatus, setEmploymentStatus] = useState<"ACTIVE" | "ON_LEAVE" | "INACTIVE">("ACTIVE");
   const [password, setPassword] = useState("");
   const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
@@ -82,7 +83,7 @@ export function StaffManager() {
     setEmail(item === "new" ? "" : item.email ?? "");
     setPhone(item === "new" ? "" : item.phone ?? "");
     setAddress(item === "new" ? "" : item.address ?? "");
-    setRole(item === "new" || item.role === "ADMIN" ? "CASHIER" : item.role);
+    setRole(item === "new" || item.role === "ADMIN" ? "STAFF" : item.role);
     setEmploymentStatus(item === "new" ? "ACTIVE" : item.employmentStatus);
   }
 
@@ -191,7 +192,7 @@ export function StaffManager() {
         <div className="admin-section-head">
           <div>
             <h2>{t("Manajemen Pengguna")}</h2>
-            <p className="muted">{t("Kelola profil karyawan, kontak, dan peran akses (Kasir / Manajer).")}</p>
+            <p className="muted">{t("Kelola profil karyawan, kontak, dan peran akses.")}</p>
           </div>
           <Button className="primary-button" disabled={busy} onClick={() => begin("new")}>
             {t("Tambah Pengguna")}
@@ -205,19 +206,33 @@ export function StaffManager() {
           <DataTable
             revision={JSON.stringify(staff)}
             caption={t("Daftar pengguna")}
-            columns={[t("Nama"), t("Email"), t("Telepon"), t("Peran"), t("Status"), t("Dibuat"), t("Tindakan")]}
+            columns={[t("Nama"), t("Kontak"), t("Peran"), t("Status"), t("Tindakan")]}
           >
             {staff.map((item) => (
               <tr key={item.userId}>
-                <th scope="row">{item.displayName}</th>
-                <td>{item.email ?? t("Email tidak tersedia")}</td>
-                <td>{item.phone ?? "—"}</td>
-                <td>{t(roleLabel(item.role))}</td>
-                <td><StatusBadge status={item.isActive ? "ACTIVE" : "INACTIVE"} /></td>
-                <td className="date-cell">{formatDate(item.createdAt, locale)}</td>
+                <th scope="row">
+                  <div>{item.displayName}</div>
+                  <small className="muted">{formatDate(item.createdAt, locale)}</small>
+                </th>
+                <td>
+                  <div>{item.email ?? t("Email tidak tersedia")}</div>
+                  {item.phone && <small className="table-secondary">{item.phone}</small>}
+                  {item.address && <small className="table-secondary">{item.address}</small>}
+                </td>
+                <td>
+                  <span className="admin-pill">{t(ROLE_LABELS[item.role])}</span>
+                </td>
+                <td>
+                  <StatusBadge status={item.isActive ? "ACTIVE" : "INACTIVE"} />
+                  {item.employmentStatus !== "ACTIVE" && (
+                    <small className="muted" style={{ display: "block", marginTop: 4 }}>
+                      {t(employmentLabel(item.employmentStatus))}
+                    </small>
+                  )}
+                </td>
                 <td>
                   <TableActions>
-                    <TableAction action="rename" disabled={busy} onClick={() => begin(item)} />
+                    <TableAction action="edit" disabled={busy} onClick={() => begin(item)} />
                     {item.role !== "ADMIN" && (
                       <>
                         <TableAction action="password" disabled={busy} onClick={() => begin(item, true)} />
@@ -246,30 +261,58 @@ export function StaffManager() {
             </div>
             {error && <Alert role="alert">{t(error)}</Alert>}
             <fieldset className="admin-form-grid credential-grid" disabled={busy} aria-label={t("Detail pengguna")}>
-              {!passwordEditing && <label>{t("Nama lengkap")}<Input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /></label>}
-              <label>{t("Email")}<Input type="email" required readOnly={editing !== "new"} maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+              {!passwordEditing && (
+                <label className="admin-form-wide">
+                  {t("Nama lengkap")}
+                  <Input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
+                </label>
+              )}
+              <label className="admin-form-wide">
+                {t("Email")}
+                <Input type="email" required={editing === "new"} readOnly={editing !== "new"} maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
+              </label>
               {!passwordEditing && (
                 <>
-                  <label>{t("Nomor Telepon")}<Input type="tel" maxLength={30} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
-                  <label>{t("Alamat")}<Input maxLength={500} value={address} onChange={(event) => setAddress(event.target.value)} /></label>
-                  {(editing === "new" || editing.role !== "ADMIN") && (
-                    <label>{t("Peran")}
-                      <select className="ui-input" value={role} onChange={(event) => setRole(event.target.value as "CASHIER" | "MANAGER")}>
-                        <option value="CASHIER">{t("Kasir")}</option>
-                        <option value="MANAGER">{t("Manajer")}</option>
-                      </select>
-                    </label>
-                  )}
-                  <label>{t("Status Karyawan")}
-                    <select className="ui-input" value={employmentStatus} onChange={(event) => setEmploymentStatus(event.target.value as "ACTIVE" | "ON_LEAVE" | "INACTIVE")}>
-                      <option value="ACTIVE">{t("Aktif")}</option>
-                      <option value="ON_LEAVE">{t("Cuti")}</option>
-                      <option value="INACTIVE">{t("Nonaktif")}</option>
-                    </select>
+                  <label className="admin-form-wide">
+                    {t("Nomor Telepon")}
+                    <Input type="tel" maxLength={30} value={phone} onChange={(event) => setPhone(event.target.value)} />
                   </label>
+                  <label className="admin-form-wide">
+                    {t("Alamat")}
+                    <Textarea rows={2} maxLength={500} value={address} onChange={(event) => setAddress(event.target.value)} />
+                  </label>
+                  {(editing === "new" || editing.role !== "ADMIN") && (
+                    <div className="admin-form-wide">
+                      <Selection
+                        label="Peran"
+                        kind="dropdown"
+                        value={role}
+                        onChange={(value) => setRole(value as ToggleableRole)}
+                        options={TEAM_ROLES.map((value) => ({ value, label: t(ROLE_LABELS[value]) }))}
+                      />
+                    </div>
+                  )}
+                  <div className="admin-form-wide">
+                    <Selection
+                      label="Status Karyawan"
+                      kind="segments"
+                      value={employmentStatus}
+                      onChange={(value) => setEmploymentStatus(value as "ACTIVE" | "ON_LEAVE" | "INACTIVE")}
+                      options={[
+                        { value: "ACTIVE", label: t("Aktif") },
+                        { value: "ON_LEAVE", label: t("Cuti") },
+                        { value: "INACTIVE", label: t("Nonaktif") },
+                      ]}
+                    />
+                  </div>
                 </>
               )}
-              {(editing === "new" || passwordEditing) && <label>{t(passwordEditing ? "Kata sandi baru" : "Kata sandi")}<PasswordInput autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
+              {(editing === "new" || passwordEditing) && (
+                <label className="admin-form-wide">
+                  {t(passwordEditing ? "Kata sandi baru" : "Kata sandi")}
+                  <PasswordInput autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} />
+                </label>
+              )}
             </fieldset>
             <div className="admin-actions">
               <Button className="primary-button" disabled={busy}>{busy ? t("Menyimpan…") : t(passwordEditing ? "Simpan kata sandi" : "Simpan pengguna")}</Button>
@@ -293,7 +336,7 @@ export function StaffManager() {
             <div className="detail-heading">
               <h2>{t("Akses tim")}</h2>
             </div>
-            <p className="muted">{t("Pemilik mengelola akun kasir dan manajer untuk restoran ini.")}</p>
+            <p className="muted">{t("Pemilik mengelola akun tim untuk restoran ini.")}</p>
             <div className="detail-stat"><span>{t("Akun pada halaman ini")}</span><strong>{staff.length}</strong></div>
           </>
         )}

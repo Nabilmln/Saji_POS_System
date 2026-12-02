@@ -27,7 +27,7 @@ export const staffProfiles = pgTable(
     // The FK to neon_auth.user(id) is added in the migration; Neon owns that table.
     userId: uuid("user_id").primaryKey(),
     displayName: varchar("display_name", { length: 120 }).notNull(),
-    email: varchar("email", { length: 180 }),
+    email: varchar("email", { length: 254 }),
     phone: varchar("phone", { length: 30 }),
     address: text("address"),
     role: varchar("role", { length: 12 }).notNull(),
@@ -37,7 +37,7 @@ export const staffProfiles = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [check("staff_profiles_role_check", sql`${table.role} IN ('ADMIN', 'MANAGER', 'CASHIER')`)],
+  (table) => [check("staff_profiles_role_check", sql`${table.role} IN ('ADMIN', 'MANAGER', 'CASHIER', 'STAFF')`)],
 );
 
 export const staffAttendance = pgTable(
@@ -46,7 +46,7 @@ export const staffAttendance = pgTable(
     id: id(),
     userId: uuid("user_id").notNull().references(() => staffProfiles.userId, { onDelete: "cascade" }),
     shiftDate: varchar("shift_date", { length: 10 }).notNull(),
-    clockInAt: timestamp("clock_in_at", { withTimezone: true }).notNull().defaultNow(),
+    clockInAt: timestamp("clock_in_at", { withTimezone: true }),
     clockOutAt: timestamp("clock_out_at", { withTimezone: true }),
     status: varchar("status", { length: 16 }).notNull().default("PRESENT"),
     notes: text("notes"),
@@ -69,7 +69,7 @@ export const roleMenuAccess = pgTable(
     updatedAt: updatedAt(),
   },
   (table) => [
-    check("role_menu_access_role_check", sql`${table.role} IN ('ADMIN', 'MANAGER', 'CASHIER')`),
+    check("role_menu_access_role_check", sql`${table.role} IN ('ADMIN', 'MANAGER', 'CASHIER', 'STAFF')`),
     uniqueIndex("role_menu_access_role_key_uniq").on(table.role, table.menuKey),
   ],
 );

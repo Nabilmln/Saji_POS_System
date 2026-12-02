@@ -40,7 +40,7 @@ test("English owner sections and cashier order-to-receipt workflow preserve perm
   await signIn(page, "admin");
   await page.getByRole("button", { name: "English", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
-  expect((await call(page.request, "/staff/me")).status()).toBe(403);
+  expect((await call(page.request, "/staff/me")).status()).toBe(200);
   await page.goto("/admin/menus");
   await expect(page.getByRole("navigation", { name: "Page sections" })).toHaveCount(0);
   await expect(page.getByRole("search")).toBeVisible();
@@ -82,7 +82,7 @@ test("English owner sections and cashier order-to-receipt workflow preserve perm
     await cashier.getByRole("button", { name: "Confirm payment", exact: true }).click();
     await cashier.getByRole("button", { name: "Pay cash", exact: true }).click();
     await expect(cashier.getByRole("heading", { name: "Payment successful", exact: true })).toBeVisible();
-    await cashier.getByRole("link", { name: "View digital receipt", exact: true }).click();
+    await cashier.getByRole("button", { name: "View digital receipt", exact: true }).click();
     await cashier.setViewportSize({ width: 390, height: 844 });
     await expect(cashier.locator(".pos-receipt")).toContainText(/IDR\s*25,000/);
     await expect(cashier.locator(".pos-receipt")).toContainText("Paid");

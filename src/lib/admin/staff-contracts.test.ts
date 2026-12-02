@@ -4,6 +4,7 @@ import { cashierAccountSchema } from "./staff-contracts";
 it("requires owner-supplied cashier credentials and rejects owner registration", () => {
   const account = { email: "Cashier@example.test", displayName: "Kasir", password: "cashier-demo-123", role: "CASHIER" };
   expect(cashierAccountSchema.parse(account).email).toBe("cashier@example.test");
+  expect(cashierAccountSchema.parse({ ...account, role: "STAFF" }).role).toBe("STAFF");
   expect(cashierAccountSchema.safeParse({ ...account, password: "short" }).success).toBe(false);
   expect(cashierAccountSchema.safeParse({ ...account, role: "ADMIN" }).success).toBe(false);
 });

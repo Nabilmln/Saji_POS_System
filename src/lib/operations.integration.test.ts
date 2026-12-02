@@ -110,7 +110,7 @@ it.skipIf(!dbUrl || !baseUrl || !email || !password)(
       expect((await client.query("SELECT cycle_number FROM dining_tables WHERE id = $1", [tableId]))
         .rows[0].cycle_number).toBe(1);
 
-      expect((await fetch(`${baseUrl}/api/staff/me`, { headers: { Cookie: cookie } })).status).toBe(403);
+      expect((await fetch(`${baseUrl}/api/staff/me`, { headers: { Cookie: cookie } })).status).toBe(200);
       expect((await fetch(`${baseUrl}/api/admin/me`, { headers: { Cookie: cashierCookie } })).status).toBe(403);
       const staffList = await call("/admin/staff");
       expect(staffList.status).toBe(200);

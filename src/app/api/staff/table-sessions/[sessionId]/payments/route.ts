@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { auditEvents, diningTables, payments, storeSettings, tableSessions } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { paymentSchema } from "@/lib/contracts";
 import { loadBill } from "@/lib/staff/bill";
 
@@ -24,7 +24,7 @@ function paymentData(payment: typeof payments.$inferSelect) {
 }
 
 export async function POST(request: Request, context: { params: Promise<{ sessionId: string }> }) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos");
   if (staff instanceof Response) return staff;
   const { sessionId } = await context.params;
   if (!z.uuid().safeParse(sessionId).success) return apiError(404, "SESSION_NOT_FOUND", "Session not found");

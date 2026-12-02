@@ -22,5 +22,6 @@ describe("customer cart", () => {
     expect(formatIdr("25000")).toBe("Rp 25.000");
     expect(formatIdr(1500000n)).toBe("Rp 1.500.000");
     expect(formatIdr(-10000n)).toBe("-Rp 10.000");
+    expect(formatIdr("25000", "en")).toBe("IDR 25,000");
   });
 });

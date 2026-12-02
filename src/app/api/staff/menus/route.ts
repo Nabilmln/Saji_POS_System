@@ -2,10 +2,10 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { categories, menuItems } from "@/db/schema";
 import { apiSuccess } from "@/lib/api-response";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 
 export async function GET(request: Request) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos");
   if (staff instanceof Response) return staff;
   const [categoryRows, items] = await Promise.all([
     db.select({ id: categories.id, name: categories.name }).from(categories)

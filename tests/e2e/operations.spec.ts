@@ -73,13 +73,15 @@ test("reservation creation, cancellation, check-in and empty-session closure wor
 
 test("owner creates cashier credentials, protects own account and sees Paid-only bento reports", async ({ browser, page, data }, testInfo) => {
   await signIn(page, "admin"); await page.goto("/admin/staff");
-  await page.getByRole("button", { name: "Tambah Kasir" }).click();
-  await page.getByLabel("Nama staf", { exact: true }).fill("Kasir Baru Demo");
+  await page.getByRole("button", { name: "Tambah Pengguna" }).click();
+  await page.getByLabel("Nama lengkap", { exact: true }).fill("Kasir Baru Demo");
   const email = `cashier-${randomUUID()}@example.test`, password = "cashier-created-password";
   await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Kata sandi kasir", { exact: true }).fill(password);
+  await page.getByLabel("Kata sandi", { exact: true }).fill(password);
+  await page.getByRole("combobox", { name: "Peran", exact: true }).click();
+  await page.getByRole("option", { name: "Kasir", exact: true }).click();
   const createdResponse = page.waitForResponse((response) => response.url().endsWith("/api/admin/staff") && response.request().method() === "POST");
-  await page.getByRole("button", { name: "Simpan staf", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan pengguna", exact: true }).click();
   const response = await createdResponse; expect(response.status()).toBe(201);
   const created = (await response.json()).data; data.staffIds.push(created.userId);
   expect(JSON.stringify(created)).not.toContain(password);
@@ -94,8 +96,8 @@ test("owner creates cashier credentials, protects own account and sees Paid-only
   const protection = await call(page.request, `/admin/staff/${ownerId}`, "PATCH", { isActive: false });
   expect(protection.status()).toBe(409);
   expect((await protection.json()).error.code).toBe("OWNER_PROTECTED");
-  expect((await call(page.request, "/staff/me")).status()).toBe(403);
-  await expect(page.locator(".staff-sidebar a[href^='/pos']")).toHaveCount(0);
+  expect((await call(page.request, "/staff/me")).status()).toBe(200);
+  await expect(page.locator(".staff-sidebar a[href='/pos']")).toBeVisible();
   const createdContext = await browser.newContext();
   const cashier = await createdContext.newPage();
   await cashier.goto("/login");

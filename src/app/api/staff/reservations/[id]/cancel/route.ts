@@ -4,12 +4,12 @@ import { db } from "@/db";
 import { auditEvents, diningTables, reservations } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 
 const cancelSchema = z.strictObject({ reason: z.string().trim().min(5).max(500) });
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos/reservations");
   if (staff instanceof Response) return staff;
   const { id } = await context.params;
   if (!z.uuid().safeParse(id).success) return apiError(404, "RESERVATION_NOT_FOUND", "Reservation not found");

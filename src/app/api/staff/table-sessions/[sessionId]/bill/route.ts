@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { db } from "@/db";
 import { apiError, apiSuccess } from "@/lib/api-response";
-import { requireStaff } from "@/lib/auth/guards";
+import { requireMenuAccess } from "@/lib/auth/guards";
 import { loadBill } from "@/lib/staff/bill";
 
 export async function GET(request: Request, context: { params: Promise<{ sessionId: string }> }) {
-  const staff = await requireStaff(request);
+  const staff = await requireMenuAccess(request, "/pos");
   if (staff instanceof Response) return staff;
   const { sessionId } = await context.params;
   if (!z.uuid().safeParse(sessionId).success) return apiError(404, "SESSION_NOT_FOUND", "Session not found");

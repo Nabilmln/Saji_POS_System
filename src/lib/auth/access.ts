@@ -1,6 +1,7 @@
 import { apiError } from "../api-response";
+import type { StaffRole } from "../rbac";
 
-export type StaffRole = "ADMIN" | "MANAGER" | "CASHIER";
+export type { StaffRole } from "../rbac";
 
 export type StaffIdentity = {
   userId: string;
@@ -21,11 +22,14 @@ export function authorizeStaff(
   if (requiredRole === "ADMIN" && profile.role !== "ADMIN") {
     return apiError(403, "FORBIDDEN", "Owner access required");
   }
-  if (requiredRole === "CASHIER" && profile.role !== "CASHIER" && profile.role !== "MANAGER") {
+  if (requiredRole === "CASHIER" && !["ADMIN", "CASHIER", "MANAGER"].includes(profile.role)) {
     return apiError(403, "FORBIDDEN", "Cashier access required");
   }
-  if (requiredRole === "MANAGER" && profile.role !== "MANAGER") {
+  if (requiredRole === "MANAGER" && profile.role !== "MANAGER" && profile.role !== "ADMIN") {
     return apiError(403, "FORBIDDEN", "Manager access required");
+  }
+  if (requiredRole === "STAFF" && profile.role !== "STAFF" && profile.role !== "ADMIN") {
+    return apiError(403, "FORBIDDEN", "Staff access required");
   }
   return profile;
 }

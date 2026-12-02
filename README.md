@@ -7,7 +7,7 @@ Saji is a single-outlet restaurant point-of-sale (POS) and QR table ordering app
 - **Customer QR Ordering**: Guests scan their table QR code, browse dishes and categories, submit orders with item notes directly to the kitchen, and monitor live preparation progress.
 - **Cashier POS Operations**: Cashiers track a real-time table grid with a unified search and status filter toolbar, create manual orders via a dedicated POS modal with automated customer-name detection, manage order progression (`Pending` → `Preparing` → `Served`), and settle payments in cash with real-time bill breakdown and change calculation directly from the active view.
 - **Table & Reservation Management**: Real-time occupancy tracking, bill previews with tax and service charges, side detail panes for quick edits, and reservation check-in or cancellation.
-- **Owner Administration**: Catalog management for dishes and categories with drag-and-drop photo uploads (automatically converted to WebP on cloud storage), table layout setups with printable QR codes, cashier account provisioning, and tax/service settings.
+- **Owner Administration**: Menu and photo management, printable table QR codes, team roles and permissions, monthly attendance, and billing settings.
 - **Sales Analytics & Reports**: Live sales activity, revenue insights, top-selling items, and daily performance metrics, along with payment transaction history featuring calendar-based date range pickers.
 - **Bilingual Interface**: Seamless switching between Indonesian and English across all customer, cashier, and admin interfaces with persistent language preferences.
 
@@ -21,7 +21,7 @@ Saji is designed for in-store single-outlet dining operations with cash settleme
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg" width="22" alt="" /> | **TypeScript** | Type-safe business contracts, data models, and API schemas |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tailwindcss/tailwindcss-original.svg" width="22" alt="" /> | **Tailwind CSS** | Interface styling, responsive layouts, and restaurant warm-theme design |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" width="22" alt="" /> | **Neon PostgreSQL + Drizzle** | Serverless relational database, schema migrations, and Drizzle ORM |
-| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" width="22" alt="" /> | **Neon Auth** | Managed authentication with role-based routing (Admin and Cashier) |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" width="22" alt="" /> | **Neon Auth** | Managed authentication for the owner and restaurant team |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg" width="22" alt="" /> | **Neon Object Storage** | S3-compatible private cloud storage for uploaded menu photos |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vitest/vitest-original.svg" width="22" alt="" /> | **Vitest** | Unit tests, business calculation verification, and API contract tests |
 
@@ -37,7 +37,7 @@ Saji is designed for in-store single-outlet dining operations with cash settleme
 Saji is structured around a unified full-stack architecture that decouples customer-facing dining interactions from staff management while sharing single-source data models:
 
 - **Customer Touchpoint (`/order/[tableToken]`)**: Guests access dynamic table menus via QR codes. Session integrity is guaranteed using stateless HMAC-SHA256 tokens signed with `CUSTOMER_TOKEN_SECRET` without requiring account creation.
-- **Staff Operations (`/pos`, `/admin/*`)**: Unified authenticated console for cashiers and restaurant owners. Protected by `@neondatabase/auth` role guards (`ADMIN` / `CASHIER`) and signed session cookies.
+- **Staff Operations (`/pos`, `/admin/*`)**: Authenticated workspaces with server-side role and menu permissions for staff, cashiers, managers, and the owner.
 - **Application Engine (`Next.js App Router`)**: Executes React Server Components for fast page loads and Server Actions for transactional mutations, validating all requests through Zod contracts.
 - **Media Pipeline (`sharp` + S3)**: Ingests dish photos, transforms and optimizes them into 1600px WebP assets, and dispatches them to private S3-compatible Neon Object Storage.
 - **Persistence & Cloud (`Neon PostgreSQL + Drizzle`)**: Executes pooled database queries and atomic transactions covering table occupancy, order lifecycles, and receipt calculations.
@@ -46,9 +46,13 @@ Saji is structured around a unified full-stack architecture that decouples custo
 
 All staff members sign in through the unified `/login` page. The system inspects the account's active role profile and routes users to their respective workspace:
 
-- **Owner / Admin Workspace** (`/admin/reports`): Access to sales analytics, menu and category catalog, dining tables, cashier staff accounts, and store billing settings.
-- **Cashier POS Workspace** (`/pos`): Access to table overview, manual order entry, order status progression, bill settlement, reservations, and payment transaction history.
+- **Owner / Admin** (`/admin/reports` by default): Full access to administration and POS, including team accounts, role changes, permissions, billing settings, attendance, and activity logs.
+- **Manager** (`/pos` by default): POS operations plus sales, menu, table, and team attendance management, subject to the owner's menu settings.
+- **Cashier** (`/pos`): Table and reservation management, order entry and confirmation, service updates, bills, cash settlement, and transaction history.
+- **Staff** (`/pos/serving` by default): See confirmed items awaiting service, mark items as served, and clock in or out. The owner can change a person's role from the user directory.
 - **Customer Dining Experience** (`/order/{tableToken}`): Accessed by scanning the table's QR code. Guests enter their name, view menu items with starter illustrations or owner photos, build their order cart, and submit directly to the POS.
+
+Monthly attendance groups punches by the WIB shift date. Absence totals count days explicitly recorded as absent.
 
 ## Set up your own copy
 

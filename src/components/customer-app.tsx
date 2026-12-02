@@ -441,7 +441,7 @@ export function CustomerApp({ tableToken, view }: { tableToken: string; view: Vi
                   onClick={() => editCart(current, current.quantity - 1)}
                   aria-label={t("Kurangi {0}", { "0": item.name })}
                 >
-                  <MinusIcon size={14} weight="bold" />
+                  <MinusIcon size={14} weight="bold" aria-hidden="true" />
                 </button>
                 <span className="menu-stepper-qty" aria-live="polite">
                   {current.quantity}
@@ -453,7 +453,7 @@ export function CustomerApp({ tableToken, view }: { tableToken: string; view: Vi
                   onClick={() => editCart(current, current.quantity + 1)}
                   aria-label={t("Tambah {0}", { "0": item.name })}
                 >
-                  <PlusIcon size={14} weight="bold" />
+                  <PlusIcon size={14} weight="bold" aria-hidden="true" />
                 </button>
               </div>
             ) : (
@@ -463,7 +463,7 @@ export function CustomerApp({ tableToken, view }: { tableToken: string; view: Vi
                 onClick={() => editCart(current ?? { id: item.id, name: item.name, priceIdr: item.priceIdr, quantity: 0, note: "", imageUrl: item.imageUrl }, 1)}
                 aria-label={t("Tambahkan {0} ke keranjang", { "0": item.name })}
               >
-                <PlusIcon size={14} weight="bold" />
+                <PlusIcon size={14} weight="bold" aria-hidden="true" />
                 <span>{t("Tambah")}</span>
               </Button>
             )}

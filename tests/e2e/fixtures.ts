@@ -19,7 +19,8 @@ export const test = base.extend<{ data: Data }>({
     const staffIds: string[] = [];
     try { await runTest({ pool, tableId, tableNumber, token, categoryId, menuId, secondMenuId, menuName, staffIds }); }
     finally {
-      await pool.query("DELETE FROM audit_events WHERE table_id=$1 OR entity_id=ANY($2::uuid[])", [tableId, [...staffIds, "00000000-0000-4000-8000-000000000001"]]);
+      await pool.query("DELETE FROM audit_events WHERE table_id=$1 OR entity_id=ANY($2::uuid[]) OR actor_user_id=ANY($3::uuid[])",
+        [tableId, [...staffIds, "00000000-0000-4000-8000-000000000001"], staffIds]);
       await pool.query("DELETE FROM payments WHERE session_id IN(SELECT id FROM table_sessions WHERE table_id=$1)", [tableId]);
       await pool.query("DELETE FROM order_items WHERE order_id IN(SELECT id FROM orders WHERE session_id IN(SELECT id FROM table_sessions WHERE table_id=$1))", [tableId]);
       await pool.query("DELETE FROM orders WHERE session_id IN(SELECT id FROM table_sessions WHERE table_id=$1)", [tableId]);

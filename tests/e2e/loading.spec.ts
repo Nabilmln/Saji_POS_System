@@ -20,7 +20,7 @@ test("owner navigation uses shared localized skeletons without blocking the side
   const release = await hold(page, "**/api/admin/menus?*");
   try {
     await page.locator(".staff-sidebar").getByRole("link", { name: "Menu & Kategori", exact: true }).click();
-    const loading = page.locator(".loading-skeleton").filter({ has: page.locator(".skeleton-grid") });
+    const loading = page.locator("#menu-items .loading-skeleton").filter({ has: page.locator(".skeleton-grid") });
     await expect(loading).toBeVisible();
     await expect(loading).toHaveAttribute("role", "status");
     await expect(loading).toHaveAttribute("aria-busy", "true");
@@ -45,7 +45,7 @@ test("owner navigation uses shared localized skeletons without blocking the side
   await expect(page.locator(".staff-shell:visible")).toHaveClass(/hover-navigation/);
   for (const [name, pattern, shape] of [
     ["Meja & QR", "**/api/admin/tables", ".skeleton-grid"],
-    ["Akun Staf", "**/api/admin/staff?*", ".skeleton-table"],
+    ["Manajemen Pengguna", "**/api/admin/staff?*", ".skeleton-table"],
     ["Diskon & Pajak", "**/api/admin/settings/billing", ".skeleton-form"],
   ]) {
     const done = await hold(page, pattern);
@@ -98,7 +98,7 @@ test("cashier first-load and detail skeletons preserve loaded tables during sync
   const refresh = await hold(page, "**/api/staff/tables");
   try {
     const requested = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/staff/tables");
-    await page.locator(".pos-sync-actions").getByRole("button", { name: "Segarkan", exact: true }).click();
+    await page.getByRole("button", { name: "Segarkan", exact: true }).click();
     await requested;
     await expect(table).toBeVisible();
     await expect(page.locator(".loading-skeleton")).toHaveCount(0);

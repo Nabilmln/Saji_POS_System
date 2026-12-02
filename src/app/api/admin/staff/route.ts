@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { auditEvents, staffProfiles } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
 import { apiPage, apiError, apiSuccess, apiValidationError } from "@/lib/api-response";
-import { requireMenuAccess } from "@/lib/auth/guards";
+import { requireAdmin } from "@/lib/auth/guards";
 import { auth } from "@/lib/auth/server";
 import { cashierAccountSchema } from "@/lib/admin/staff-contracts";
 
@@ -29,7 +29,7 @@ function staffData(profile: typeof staffProfiles.$inferSelect, email: string | n
 }
 
 export async function GET(request: Request) {
-  const admin = await requireMenuAccess(request, "/admin/staff");
+  const admin = await requireAdmin(request);
   if (admin instanceof Response) return admin;
   const parsed = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) return apiValidationError(parsed.error);
@@ -39,20 +39,22 @@ export async function GET(request: Request) {
     .orderBy(asc(staffProfiles.createdAt), asc(staffProfiles.userId))
     .limit(pageSize + 1).offset((page - 1) * pageSize);
   if (!rows.length) return apiPage([], page, pageSize);
+  let emails = new Map<string, string>();
   try {
     const users = await auth.admin.listUsers({ query: {
       filterField: "id", filterOperator: "in", filterValue: rows.map((row) => row.userId), limit: pageSize + 1,
     } });
-    if (users.error || !users.data) return apiError(503, "AUTH_UNAVAILABLE", "Staff identities could not be loaded");
-    const emails = new Map(users.data.users.map((user) => [user.id, user.email]));
-    return apiPage(rows.map((row) => staffData(row, emails.get(row.userId) ?? null)), page, pageSize);
+    if (!users.error && users.data) {
+      emails = new Map(users.data.users.map((user) => [user.id, user.email]));
+    }
   } catch {
-    return apiError(503, "AUTH_UNAVAILABLE", "Staff identities could not be loaded");
+    // Fall back to email stored in staff_profiles when Neon Auth listUsers is unavailable.
   }
+  return apiPage(rows.map((row) => staffData(row, emails.get(row.userId) ?? null)), page, pageSize);
 }
 
 export async function POST(request: Request) {
-  const admin = await requireMenuAccess(request, "/admin/staff");
+  const admin = await requireAdmin(request);
   if (admin instanceof Response) return admin;
   const body = await parseBody(request, cashierAccountSchema);
   if (body instanceof Response) return body;
@@ -63,11 +65,11 @@ export async function POST(request: Request) {
       password: body.password, role: "user",
     });
   } catch {
-    return apiError(503, "AUTH_USER_CREATE_FAILED", "Neon Auth could not create the cashier account");
+    return apiError(503, "AUTH_USER_CREATE_FAILED", "Akun tim tidak dapat dibuat.");
   }
   if (created.error || !created.data?.user?.id) {
     return apiError(created.error?.status === 422 ? 409 : 503,
-      "AUTH_USER_CREATE_FAILED", "Neon Auth could not create the cashier account");
+      "AUTH_USER_CREATE_FAILED", "Akun tim tidak dapat dibuat.");
   }
   const userId = created.data.user.id;
   try {
@@ -97,6 +99,6 @@ export async function POST(request: Request) {
       return apiError(503, "AUTH_CLEANUP_FAILED",
         "Cashier setup failed; the unused Auth account needs administrator cleanup");
     }
-    return apiError(503, "STAFF_SETUP_FAILED", "Cashier account setup failed; retry after checking Auth availability");
+    return apiError(503, "STAFF_SETUP_FAILED", "Penyiapan akun gagal. Periksa layanan autentikasi dan coba lagi.");
   }
 }

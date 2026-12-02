@@ -11,15 +11,18 @@ describe("staff access", () => {
     expect(authorizeStaff(cashier.userId, { ...cashier, isActive: false })).toHaveProperty("status", 403);
   });
 
-  it("separates owner and cashier routes in both directions", () => {
+  it("allows the owner to use POS and protects owner access", () => {
     expect(authorizeStaff(cashier.userId, cashier)).toEqual(cashier);
     expect(authorizeStaff(cashier.userId, cashier, "ADMIN")).toHaveProperty("status", 403);
     const admin: StaffIdentity = { ...cashier, role: "ADMIN" };
     expect(authorizeStaff(admin.userId, admin, "ADMIN")).toEqual(admin);
-    expect(authorizeStaff(admin.userId, admin, "CASHIER")).toHaveProperty("status", 403);
+    expect(authorizeStaff(admin.userId, admin, "CASHIER")).toEqual(admin);
     const manager: StaffIdentity = { ...cashier, role: "MANAGER" };
     expect(authorizeStaff(manager.userId, manager, "CASHIER")).toEqual(manager);
     expect(authorizeStaff(manager.userId, manager, "ADMIN")).toHaveProperty("status", 403);
+    const staff: StaffIdentity = { ...cashier, role: "STAFF" };
+    expect(authorizeStaff(staff.userId, staff, null)).toEqual(staff);
+    expect(authorizeStaff(staff.userId, staff, "CASHIER")).toHaveProperty("status", 403);
   });
 
   it("resolves either active account for shared sign-in without changing role-specific access", () => {
@@ -30,7 +33,7 @@ describe("staff access", () => {
     expect(authorizeStaff(cashier.userId, undefined, null)).toHaveProperty("status", 403);
     expect(authorizeStaff("other-user", cashier, null)).toHaveProperty("status", 403);
     expect(authorizeStaff(cashier.userId, { ...cashier, isActive: false }, null)).toHaveProperty("status", 403);
-    expect(authorizeStaff(admin.userId, admin)).toHaveProperty("status", 403);
+    expect(authorizeStaff(admin.userId, admin)).toEqual(admin);
   });
 
   it("rejects cross-origin mutations", () => {

@@ -4,15 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale } from "@/components/locale-provider";
 import { useNotice } from "@/components/ui/notice";
 import { adminApi, jsonRequest } from "@/lib/admin/client";
-import { formatDate } from "@/lib/time";
+import { formatDate, formatDateTime } from "@/lib/time";
 import { Alert, Button, Input, LoadingState, Panel } from "@/components/ui/controls";
-import { StatusBadge } from "@/components/ui/status-badge";
 
 type TodayAttendance = {
   shiftDate: string;
   record: {
     id: string;
-    clockInAt: string;
+    clockInAt: string | null;
     clockOutAt: string | null;
     status: string;
     notes: string | null;
@@ -75,7 +74,7 @@ export function PosAttendance() {
             <h2>{t("Absensi Shift")}</h2>
             <p className="muted">{t("Catat waktu masuk dan selesai kerja Anda pada shift hari ini.")}</p>
           </div>
-          {data && <StatusBadge status={isClockedIn ? "ACTIVE" : "INACTIVE"} />}
+          {data && <span className="admin-pill">{t(isClockedIn ? "Sedang bekerja" : isCompleted ? "Shift selesai" : "Belum mulai shift")}</span>}
         </div>
         {error && <Alert role="alert">{t(error)}</Alert>}
         {loading ? (
@@ -85,15 +84,15 @@ export function PosAttendance() {
             <div className="admin-form-grid">
               <div>
                 <p className="muted">{t("Tanggal Shift")}</p>
-                <strong>{data.shiftDate}</strong>
+                <strong>{formatDate(data.shiftDate, locale)}</strong>
               </div>
               <div>
                 <p className="muted">{t("Waktu Masuk")}</p>
-                <strong>{data.record ? formatDate(data.record.clockInAt, locale) : "—"}</strong>
+                <strong>{data.record?.clockInAt ? formatDateTime(data.record.clockInAt, locale) : "—"}</strong>
               </div>
               <div>
                 <p className="muted">{t("Waktu Keluar")}</p>
-                <strong>{data.record?.clockOutAt ? formatDate(data.record.clockOutAt, locale) : "—"}</strong>
+                <strong>{data.record?.clockOutAt ? formatDateTime(data.record.clockOutAt, locale) : "—"}</strong>
               </div>
             </div>
             {!isCompleted && (
@@ -105,12 +104,12 @@ export function PosAttendance() {
             <div className="admin-actions">
               {!data.record && (
                 <Button className="primary-button" disabled={busy} onClick={() => void submit("CLOCK_IN")}>
-                  {busy ? t("Menyimpan…") : t("Clock In")}
+                  {busy ? t("Menyimpan…") : t("Catat masuk")}
                 </Button>
               )}
               {isClockedIn && (
                 <Button className="primary-button" disabled={busy} onClick={() => void submit("CLOCK_OUT")}>
-                  {busy ? t("Menyimpan…") : t("Clock Out")}
+                  {busy ? t("Menyimpan…") : t("Catat keluar")}
                 </Button>
               )}
               {isCompleted && <p className="muted">{t("Absensi shift hari ini telah selesai.")}</p>}
