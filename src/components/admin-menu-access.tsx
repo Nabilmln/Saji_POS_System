@@ -81,7 +81,6 @@ export function AdminMenuAccess() {
               <tr key={row.menuKey}>
                 <th scope="row">
                   <div>{t(row.label)}</div>
-                  <small className="muted">{row.menuKey}</small>
                 </th>
                 <td>
                   <span className="admin-pill">

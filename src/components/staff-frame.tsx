@@ -15,7 +15,6 @@ import {
   CaretDownIcon,
   ReceiptIcon,
   SignOutIcon,
-  ShieldCheckIcon,
   ClockCounterClockwiseIcon,
   ClockIcon,
 } from "@phosphor-icons/react";
@@ -50,7 +49,6 @@ const ADMIN_GROUPS: NavGroup[] = [
     links: [
       { href: "/admin/staff", label: "Manajemen Pengguna", icon: <UsersIcon size={19} weight="fill" /> },
       { href: "/admin/attendance", label: "Absensi Karyawan", icon: <ClockIcon size={19} weight="fill" /> },
-      { href: "/admin/access", label: "Akses Menu", icon: <ShieldCheckIcon size={19} weight="fill" /> },
       { href: "/admin/logs", label: "Log Aktivitas", icon: <ClockCounterClockwiseIcon size={19} weight="fill" /> },
     ],
   },
@@ -83,6 +81,7 @@ const STAFF_MANAGEMENT_LINKS: NavLink[] = [
 
 function resolveMenuKey(pathname: string): string {
   if (pathname === "/admin") return "/admin/reports";
+  if (pathname === "/admin/access") return "/admin/staff";
   if (pathname === "/pos" || pathname.startsWith("/pos/tables") || pathname.startsWith("/pos/payments")) return "/pos";
   if (pathname.startsWith("/pos/reservations")) return "/pos/reservations";
   if (pathname.startsWith("/pos/transactions")) return "/pos/transactions";
@@ -100,6 +99,8 @@ export function StaffFrame({
   const { t } = useLocale();
   const pathname = usePathname();
   const router = useRouter();
+  const menuKey = resolveMenuKey(pathname);
+  const showDetails = menuKey !== "/admin/staff";
   const loginPath = "/login";
   const [result, setResult] = useState<{
     pathname: string;
@@ -114,7 +115,7 @@ export function StaffFrame({
     adminApi<WorkspaceAccess>("/api/staff/menu-access")
       .then((account) => {
         if (!active) return;
-        setResult({ pathname, account, state: account.enabledMenus.includes(resolveMenuKey(pathname)) ? "ready" : "forbidden" });
+        setResult({ pathname, account, state: account.enabledMenus.includes(menuKey) ? "ready" : "forbidden" });
       })
       .catch((cause: unknown) => {
         if (!active) return;
@@ -127,7 +128,7 @@ export function StaffFrame({
     return () => {
       active = false;
     };
-  }, [pathname]);
+  }, [menuKey, pathname]);
 
   const currentResult = result?.pathname === pathname ? result : undefined;
   const state = currentResult?.state ?? "loading";
@@ -136,7 +137,7 @@ export function StaffFrame({
 
   if (state === "loading") {
     return (
-      <StaffShell role={shellRole} title={t("Memeriksa akses…")} navigation={null}>
+      <StaffShell role={shellRole} title={t("Memeriksa akses…")} navigation={null} showDetails={showDetails}>
         <LoadingState variant="page">{t("Memeriksa akses…")}</LoadingState>
       </StaffShell>
     );
@@ -182,8 +183,7 @@ export function StaffFrame({
         ].filter((group) => group.links.length > 0);
 
   const links = groups.flatMap((group) => group.links);
-  const activeKey = resolveMenuKey(pathname);
-  const current = links.find((link) => link.href === activeKey);
+  const current = links.find((link) => link.href === menuKey);
   const roleCaption = actualRole === "ADMIN" ? "Pemilik eksklusif" : ROLE_LABELS[actualRole];
 
   const navigation = groups.map((group, index) => {
@@ -248,6 +248,7 @@ export function StaffFrame({
       title={pathname.startsWith("/pos/payments") ? t("Pembayaran Tunai") : current?.label ?? "Saji"}
       navigation={navigation}
       accountCard={accountCard}
+      showDetails={showDetails}
     >
       {children}
     </StaffShell>

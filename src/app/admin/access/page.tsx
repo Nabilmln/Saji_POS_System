@@ -1,5 +1,5 @@
-import { AdminMenuAccess } from "@/components/admin-menu-access";
+import { redirect } from "next/navigation";
 
 export default function AdminAccessPage() {
-  return <AdminMenuAccess />;
+  redirect("/admin/staff?tab=access");
 }

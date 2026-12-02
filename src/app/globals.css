@@ -331,3 +331,13 @@ h1,h2,h3,p{overflow-wrap:break-word}h1,h2,h3{letter-spacing:-.025em;line-height:
 
 @media(max-width:639px){.workspace-toolbar.workspace-heading{width:100%;padding:12px 16px;gap:10px}.workspace-title{gap:9px;flex:1}.workspace-title h1{font-size:18px}.workspace-header-actions{gap:6px}.workspace-header-actions .workspace-role{display:none}.header-sync-status span{display:none}.header-sync-status{padding:0 8px;gap:4px}.header-action-button{padding:0 8px;font-size:11px}.staff-sidebar{width:100%;padding:8px 16px 12px}.staff-sidebar .workspace-brand{display:none}.staff-nav-group+.staff-nav-group{margin-top:4px}.staff-sidebar-footer{padding-top:8px}.sidebar-collapsed .staff-sidebar{display:none}.staff-content{width:100%}.workspace-detail{width:calc(100% - 32px)}.pos-table-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-header-actions .language-switch{margin:0}.workspace-header-actions .language-option{min-height:30px;padding:6px 8px}}
 body:has(.staff-shell) .toast.inline-alert{top:88px}@media(max-width:639px){body:has(.staff-shell) .toast.inline-alert{top:max(144px,env(safe-area-inset-top))}}
+
+.staff-shell.workspace-wide{grid-template-columns:var(--sidebar-width) minmax(0,1fr)}
+.workspace-tablist{display:flex;gap:4px;margin-bottom:16px;overflow-x:auto;border-bottom:1px solid var(--border)}
+.workspace-tablist>[role=tab]{flex:none;min-height:44px;padding:8px 14px;border:0;border-bottom:3px solid transparent;background:none;color:var(--text-muted);font:inherit;font-weight:650;white-space:nowrap;cursor:pointer}
+.workspace-tablist>[role=tab]:hover{background:var(--surface-muted);color:var(--foreground)}
+.workspace-tablist>[role=tab][aria-selected=true]{border-bottom-color:var(--primary);color:var(--foreground)}
+.workspace-tablist>[role=tab]:focus-visible{outline-offset:-4px}
+.user-editor{scroll-margin-top:calc(var(--toolbar-height) + 12px)}
+.user-editor .admin-form{margin:0;padding:0;border:0;background:none}
+@media(min-width:760px){.user-editor .credential-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.user-editor .credential-grid>.admin-form-wide{grid-column:auto}}

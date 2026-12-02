@@ -45,8 +45,8 @@ export function CustomerShell({ tableNumber, children, footer, revision }: {
   </div>;
 }
 
-export function StaffShell({ role, title, navigation, accountCard, children }: {
-  role: StaffRole; title: string; navigation: ReactNode; accountCard?: ReactNode; children: ReactNode;
+export function StaffShell({ role, title, navigation, accountCard, showDetails = true, children }: {
+  role: StaffRole; title: string; navigation: ReactNode; accountCard?: ReactNode; showDetails?: boolean; children: ReactNode;
 }) {
   const { t } = useLocale();
   const content = useRef<HTMLElement>(null);
@@ -73,7 +73,7 @@ export function StaffShell({ role, title, navigation, accountCard, children }: {
     setCollapsed(next);
     try { localStorage.setItem("saji:sidebar-collapsed", String(next)); } catch { /* Keep the preference for this workspace. */ }
   }
-  return <NoticeProvider><ConfirmationProvider><DetailTarget value={target}><HeaderActionTarget value={headerTarget}><div className={`staff-shell${navigationCollapsed ? " sidebar-collapsed" : ""}${hoverNavigation ? " hover-navigation" : ""}`}>
+  return <NoticeProvider><ConfirmationProvider><DetailTarget value={showDetails ? target : null}><HeaderActionTarget value={headerTarget}><div className={`staff-shell${navigationCollapsed ? " sidebar-collapsed" : ""}${hoverNavigation ? " hover-navigation" : ""}${showDetails ? "" : " workspace-wide"}`}>
     <header className="workspace-heading workspace-toolbar"><div className="workspace-title"><Button type="button" className="icon-button navigation-toggle" aria-label={t(navigationCollapsed ? "Perluas navigasi" : "Ciutkan navigasi")} title={t(navigationCollapsed ? "Perluas navigasi" : "Ciutkan navigasi")} aria-expanded={!navigationCollapsed} aria-controls={navigationId} onClick={toggleNavigation}><SidebarSimpleIcon size={20} aria-hidden="true" /></Button><h1>{t(title)}</h1></div><div className="workspace-header-actions"><div ref={setHeaderTarget} className="workspace-header-slot" /><span className="workspace-role">{t(ROLE_LABELS[role])}</span><LanguageSwitch /></div></header>
     <aside className="staff-sidebar" aria-label={t("Navigasi {0}", { "0": t(ROLE_LABELS[role]) })}
       onPointerEnter={(event) => { if (event.pointerType !== "touch") setSidebarHovered(true); }}
@@ -85,7 +85,7 @@ export function StaffShell({ role, title, navigation, accountCard, children }: {
       {accountCard}
     </aside>
     <main ref={content} className="staff-content">{children}</main>
-    <aside ref={setTarget} className="workspace-detail" tabIndex={0} aria-label={role === "ADMIN" ? t("Detail pemilik") : t("Rincian pilihan")}><div className="detail-placeholder">{role === "ADMIN" ? <QrCodeIcon size={32} weight="light" /> : <ReceiptIcon size={32} weight="light" />}<h2>{t("Rincian pilihan")}</h2><p>{role === "CASHIER" ? t("Pilih meja atau transaksi untuk melihat pesanan, tagihan, atau struk.") : t("Pilih item di area utama untuk melihat rinciannya.")}</p></div></aside>
+    {showDetails && <aside ref={setTarget} className="workspace-detail" tabIndex={0} aria-label={role === "ADMIN" ? t("Detail pemilik") : t("Rincian pilihan")}><div className="detail-placeholder">{role === "ADMIN" ? <QrCodeIcon size={32} weight="light" /> : <ReceiptIcon size={32} weight="light" />}<h2>{t("Rincian pilihan")}</h2><p>{role === "CASHIER" ? t("Pilih meja atau transaksi untuk melihat pesanan, tagihan, atau struk.") : t("Pilih item di area utama untuk melihat rinciannya.")}</p></div></aside>}
     <Suspense fallback={null}><EntranceMotion target={content} /></Suspense>
   </div></HeaderActionTarget></DetailTarget></ConfirmationProvider></NoticeProvider>;
 }

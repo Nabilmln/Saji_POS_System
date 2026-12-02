@@ -3,7 +3,7 @@
 import { useLocale } from "@/components/locale-provider";
 import { useNotice, statusNotice } from "@/components/ui/notice";
 import { useConfirmation } from "@/components/ui/confirmation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { adminApi, adminPage, AdminApiError, jsonRequest } from "@/lib/admin/client";
 import { usePagination } from "@/lib/use-pagination";
 import { formatDate } from "@/lib/time";
@@ -11,7 +11,6 @@ import { PasswordInput, Pagination, Panel, Button, Alert, Input, LoadingState, S
 import { DataTable, TableAction, TableActions } from "@/components/ui/data-table";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { DetailPane } from "@/components/app-shells";
 import { ROLE_LABELS, TEAM_ROLES, type StaffRole, type ToggleableRole } from "@/lib/rbac";
 
 type Staff = {
@@ -53,6 +52,20 @@ export function StaffManager() {
   const [error, setError] = useState("");
   const setNotice = useNotice();
   const confirm = useConfirmation();
+  const editorRef = useRef<HTMLElement>(null);
+  const editorTrigger = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (editing || credentials) editorRef.current?.focus();
+  }, [editing, credentials]);
+
+  function closeEditor() {
+    setEditing(null);
+    setPassword("");
+    setCredentials(null);
+    setError("");
+    editorTrigger.current?.focus();
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -74,6 +87,7 @@ export function StaffManager() {
   }, [load]);
 
   function begin(item: Staff | "new", resetPassword = false) {
+    if (document.activeElement instanceof HTMLElement) editorTrigger.current = document.activeElement;
     setEditing(item);
     setPasswordEditing(resetPassword);
     setPassword("");
@@ -188,10 +202,91 @@ export function StaffManager() {
 
   return (
     <div className="admin-stack">
+      {(editing || credentials) && <section className="admin-panel user-editor" ref={editorRef} tabIndex={-1} aria-labelledby="user-editor-title">
+        {editing ? (
+          <form className="admin-form" onSubmit={save}>
+            <div className="admin-section-head">
+              <h2 id="user-editor-title">{t(passwordEditing ? "Atur kata sandi" : editing === "new" ? "Pengguna baru" : "Ubah profil pengguna")}</h2>
+              <Button className="text-button" type="button" onClick={closeEditor}>{t("Tutup")}</Button>
+            </div>
+            {error && <Alert role="alert">{t(error)}</Alert>}
+            <fieldset className="admin-form-grid credential-grid" disabled={busy} aria-label={t("Detail pengguna")}>
+              {!passwordEditing && (
+                <label className="admin-form-wide">
+                  {t("Nama lengkap")}
+                  <Input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
+                </label>
+              )}
+              <label className="admin-form-wide">
+                {t("Email")}
+                <Input type="email" required={editing === "new"} readOnly={editing !== "new"} maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
+              </label>
+              {!passwordEditing && (
+                <>
+                  <label className="admin-form-wide">
+                    {t("Nomor Telepon")}
+                    <Input type="tel" maxLength={30} value={phone} onChange={(event) => setPhone(event.target.value)} />
+                  </label>
+                  <label className="admin-form-wide">
+                    {t("Alamat")}
+                    <Textarea rows={2} maxLength={500} value={address} onChange={(event) => setAddress(event.target.value)} />
+                  </label>
+                  {(editing === "new" || editing.role !== "ADMIN") && (
+                    <div className="admin-form-wide">
+                      <Selection
+                        label="Peran"
+                        kind="dropdown"
+                        value={role}
+                        onChange={(value) => setRole(value as ToggleableRole)}
+                        options={TEAM_ROLES.map((value) => ({ value, label: t(ROLE_LABELS[value]) }))}
+                      />
+                    </div>
+                  )}
+                  <div className="admin-form-wide">
+                    <Selection
+                      label="Status Karyawan"
+                      kind="segments"
+                      value={employmentStatus}
+                      onChange={(value) => setEmploymentStatus(value as "ACTIVE" | "ON_LEAVE" | "INACTIVE")}
+                      options={[
+                        { value: "ACTIVE", label: t("Aktif") },
+                        { value: "ON_LEAVE", label: t("Cuti") },
+                        { value: "INACTIVE", label: t("Nonaktif") },
+                      ]}
+                    />
+                  </div>
+                </>
+              )}
+              {(editing === "new" || passwordEditing) && (
+                <label className="admin-form-wide">
+                  {t(passwordEditing ? "Kata sandi baru" : "Kata sandi")}
+                  <PasswordInput autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} />
+                </label>
+              )}
+            </fieldset>
+            <div className="admin-actions">
+              <Button className="primary-button" disabled={busy}>{busy ? t("Menyimpan…") : t(passwordEditing ? "Simpan kata sandi" : "Simpan pengguna")}</Button>
+              <Button type="button" className="secondary-button" disabled={busy} onClick={closeEditor}>{t("Batal")}</Button>
+            </div>
+          </form>
+        ) : credentials ? (
+          <>
+            <div className="detail-heading">
+              <h2 id="user-editor-title">{t("Kredensial pengguna")}</h2>
+              <Button className="text-button" onClick={closeEditor}>{t("Tutup")}</Button>
+            </div>
+            <div className="credential-preview">
+              <label>{t("Email")}<Input readOnly value={credentials.email} /></label>
+              <label>{t("Kata sandi")}<PasswordInput readOnly autoComplete="off" value={credentials.password} /></label>
+              <p className="detail-note">{t("Salin dan bagikan secara pribadi. Kredensial ini hilang saat ditutup atau halaman dimuat ulang.")}</p>
+            </div>
+          </>
+        ) : null}
+      </section>}
       <Panel className="admin-panel">
         <div className="admin-section-head">
           <div>
-            <h2>{t("Manajemen Pengguna")}</h2>
+            <h2>{t("Daftar pengguna")}</h2>
             <p className="muted">{t("Kelola profil karyawan, kontak, dan peran akses.")}</p>
           </div>
           <Button className="primary-button" disabled={busy} onClick={() => begin("new")}>
@@ -252,95 +347,6 @@ export function StaffManager() {
         <Pagination pageSize={pageSize} onPageSizeChange={setPageSize} page={page} hasNext={hasNext} onChange={setPage} disabled={busy || loading} />
       </Panel>
 
-      <DetailPane revision={editing ? (editing === "new" ? `new:${passwordEditing}` : `${editing.userId}:${passwordEditing}`) : credentials ? credentials.email : String(staff.length)}>
-        {editing ? (
-          <form className="admin-form" onSubmit={save}>
-            <div className="admin-section-head">
-              <h3>{t(passwordEditing ? "Atur kata sandi" : editing === "new" ? "Pengguna baru" : "Ubah profil pengguna")}</h3>
-              <Button className="text-button" type="button" onClick={() => { setEditing(null); setPassword(""); }}>{t("Tutup")}</Button>
-            </div>
-            {error && <Alert role="alert">{t(error)}</Alert>}
-            <fieldset className="admin-form-grid credential-grid" disabled={busy} aria-label={t("Detail pengguna")}>
-              {!passwordEditing && (
-                <label className="admin-form-wide">
-                  {t("Nama lengkap")}
-                  <Input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
-                </label>
-              )}
-              <label className="admin-form-wide">
-                {t("Email")}
-                <Input type="email" required={editing === "new"} readOnly={editing !== "new"} maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
-              </label>
-              {!passwordEditing && (
-                <>
-                  <label className="admin-form-wide">
-                    {t("Nomor Telepon")}
-                    <Input type="tel" maxLength={30} value={phone} onChange={(event) => setPhone(event.target.value)} />
-                  </label>
-                  <label className="admin-form-wide">
-                    {t("Alamat")}
-                    <Textarea rows={2} maxLength={500} value={address} onChange={(event) => setAddress(event.target.value)} />
-                  </label>
-                  {(editing === "new" || editing.role !== "ADMIN") && (
-                    <div className="admin-form-wide">
-                      <Selection
-                        label="Peran"
-                        kind="dropdown"
-                        value={role}
-                        onChange={(value) => setRole(value as ToggleableRole)}
-                        options={TEAM_ROLES.map((value) => ({ value, label: t(ROLE_LABELS[value]) }))}
-                      />
-                    </div>
-                  )}
-                  <div className="admin-form-wide">
-                    <Selection
-                      label="Status Karyawan"
-                      kind="segments"
-                      value={employmentStatus}
-                      onChange={(value) => setEmploymentStatus(value as "ACTIVE" | "ON_LEAVE" | "INACTIVE")}
-                      options={[
-                        { value: "ACTIVE", label: t("Aktif") },
-                        { value: "ON_LEAVE", label: t("Cuti") },
-                        { value: "INACTIVE", label: t("Nonaktif") },
-                      ]}
-                    />
-                  </div>
-                </>
-              )}
-              {(editing === "new" || passwordEditing) && (
-                <label className="admin-form-wide">
-                  {t(passwordEditing ? "Kata sandi baru" : "Kata sandi")}
-                  <PasswordInput autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} />
-                </label>
-              )}
-            </fieldset>
-            <div className="admin-actions">
-              <Button className="primary-button" disabled={busy}>{busy ? t("Menyimpan…") : t(passwordEditing ? "Simpan kata sandi" : "Simpan pengguna")}</Button>
-              <Button type="button" className="secondary-button" disabled={busy} onClick={() => { setEditing(null); setPassword(""); }}>{t("Batal")}</Button>
-            </div>
-          </form>
-        ) : credentials ? (
-          <>
-            <div className="detail-heading">
-              <h2>{t("Kredensial pengguna")}</h2>
-              <Button className="text-button" onClick={() => setCredentials(null)}>{t("Tutup")}</Button>
-            </div>
-            <div className="credential-preview">
-              <label>{t("Email")}<Input readOnly value={credentials.email} /></label>
-              <label>{t("Kata sandi")}<PasswordInput readOnly autoComplete="off" value={credentials.password} /></label>
-              <p className="detail-note">{t("Salin dan bagikan secara pribadi. Kredensial ini hilang saat ditutup atau halaman dimuat ulang.")}</p>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="detail-heading">
-              <h2>{t("Akses tim")}</h2>
-            </div>
-            <p className="muted">{t("Pemilik mengelola akun tim untuk restoran ini.")}</p>
-            <div className="detail-stat"><span>{t("Akun pada halaman ini")}</span><strong>{staff.length}</strong></div>
-          </>
-        )}
-      </DetailPane>
       {deleting && <ConfirmDelete name={deleting.displayName} description={t("Akun ini dihapus dari daftar dan tidak dapat masuk lagi. Riwayat transaksi tetap tersimpan.")} onClose={() => setDeleting(null)} onConfirm={() => remove(deleting)} />}
     </div>
   );
