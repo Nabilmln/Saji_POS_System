@@ -31,24 +31,29 @@ type WorkspaceAccess = { displayName: string; role: StaffRole; enabledMenus: str
 
 const ADMIN_GROUPS: NavGroup[] = [
   {
-    label: "Penjualan",
+    label: "Ringkasan",
     links: [
       { href: "/admin/reports", label: "Dashboard", icon: <ChartLineUpIcon size={19} weight="fill" /> },
+    ],
+  },
+  {
+    label: "Layanan",
+    links: [
+      { href: "/admin/menus", label: "Menu & Kategori", icon: <ForkKnifeIcon size={19} weight="fill" /> },
       { href: "/admin/settings", label: "Diskon & Pajak", icon: <TagIcon size={19} weight="fill" /> },
     ],
   },
   {
-    label: "Restoran",
+    label: "Manajemen Pengguna",
     links: [
-      { href: "/admin/menus", label: "Menu & Kategori", icon: <ForkKnifeIcon size={19} weight="fill" /> },
-      { href: "/admin/tables", label: "Meja & QR", icon: <QrCodeIcon size={19} weight="fill" /> },
+      { href: "/admin/staff", label: "Pengguna & Akses", icon: <UsersIcon size={19} weight="fill" /> },
+      { href: "/admin/attendance", label: "Absensi Karyawan", icon: <ClockIcon size={19} weight="fill" /> },
     ],
   },
   {
-    label: "Tim & Sistem",
+    label: "Manajemen Sistem",
     links: [
-      { href: "/admin/staff", label: "Manajemen Pengguna", icon: <UsersIcon size={19} weight="fill" /> },
-      { href: "/admin/attendance", label: "Absensi Karyawan", icon: <ClockIcon size={19} weight="fill" /> },
+      { href: "/admin/tables", label: "Meja & QR", icon: <QrCodeIcon size={19} weight="fill" /> },
       { href: "/admin/logs", label: "Log Aktivitas", icon: <ClockCounterClockwiseIcon size={19} weight="fill" /> },
     ],
   },
