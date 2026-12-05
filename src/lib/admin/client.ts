@@ -48,8 +48,8 @@ export async function adminApi<T>(path: string, init?: RequestInit): Promise<T> 
   return (await request<T>(path, init)).data;
 }
 
-export async function adminPage<T>(path: string): Promise<{ items: T[]; hasNext: boolean }> {
-  const result = await request<T[]>(path);
+export async function adminPage<T>(path: string, init?: RequestInit): Promise<{ items: T[]; hasNext: boolean }> {
+  const result = await request<T[]>(path, init);
   if (!result.pagination) throw new AdminApiError("Respons halaman tidak lengkap. Coba lagi.", 502, "INVALID_RESPONSE", null);
   return { items: result.data, hasNext: result.pagination.hasNext };
 }

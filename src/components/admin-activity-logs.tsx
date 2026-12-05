@@ -19,6 +19,13 @@ type ActivityLogRow = {
   createdAt: string;
 };
 
+function formatDetails(row: ActivityLogRow): string {
+  if (row.reason) return row.reason;
+  const entries = Object.entries(row.details ?? {});
+  if (!entries.length) return "—";
+  return entries.map(([key, value]) => `${key}: ${typeof value === "object" ? JSON.stringify(value) : String(value)}`).join(" · ");
+}
+
 export function AdminActivityLogs() {
   const { t, locale } = useLocale();
   const [logs, setLogs] = useState<ActivityLogRow[]>([]);
@@ -70,7 +77,7 @@ export function AdminActivityLogs() {
                 <td>{row.actorName ?? row.actorType}</td>
                 <th scope="row"><code>{row.action}</code></th>
                 <td>{row.entityType}</td>
-                <td>{row.reason ?? (Object.keys(row.details).length ? JSON.stringify(row.details) : "—")}</td>
+                <td style={{ overflowWrap: "anywhere" }}>{formatDetails(row)}</td>
               </tr>
             ))}
           </DataTable>

@@ -1,9 +1,9 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auditEvents, staffProfiles, userMenuAccess } from "@/db/schema";
+import { auditEvents, roleMenuAccess, staffProfiles, userMenuAccess } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
-import type { UserMenuSettings } from "@/lib/admin/user-menu-access";
+import { userMenuSettings } from "@/lib/admin/user-menu-access";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { requireAdmin } from "@/lib/auth/guards";
 import { readMenuOverrides } from "@/lib/auth/menu-overrides";
@@ -31,15 +31,7 @@ export async function GET(request: Request, { params }: UserRoute) {
 
   const role = parsed.data;
   const { byRole, byUser } = await readMenuOverrides(userId, role);
-  const menus = MENU_DEFINITIONS.filter((menu) => canAssignMenu(menu, role)).map((menu) => ({
-    menuKey: menu.key,
-    label: menu.label,
-    locked: isMenuLocked(menu.key, role),
-    roleEnabled: isMenuEnabled(menu, role, byRole.get(menu.key)),
-    override: byUser.get(menu.key) ?? null,
-    enabled: isMenuEnabled(menu, role, byRole.get(menu.key), byUser.get(menu.key)),
-  }));
-  return apiSuccess({ role, menus } satisfies UserMenuSettings);
+  return apiSuccess(userMenuSettings(role, byRole, byUser));
 }
 
 export async function PATCH(request: Request, { params }: UserRoute) {
@@ -60,13 +52,18 @@ export async function PATCH(request: Request, { params }: UserRoute) {
     if (!canAssignMenu(menu, body.role)) return apiError(403, "ROLE_MENU_FORBIDDEN", "This menu is unavailable to the selected role");
     if (isMenuLocked(menu.key, body.role)) return apiError(409, "ROLE_MENU_REQUIRED", "This menu is required for the selected role");
 
+    let enabled: boolean;
     if (body.enabled === null) {
       await tx.delete(userMenuAccess).where(and(eq(userMenuAccess.userId, userId), eq(userMenuAccess.menuKey, menu.key)));
+      const [roleSetting] = await tx.select({ enabled: roleMenuAccess.enabled }).from(roleMenuAccess)
+        .where(and(eq(roleMenuAccess.role, body.role), eq(roleMenuAccess.menuKey, menu.key)));
+      enabled = isMenuEnabled(menu, body.role, roleSetting?.enabled);
     } else {
       await tx.insert(userMenuAccess).values({ userId, menuKey: menu.key, enabled: body.enabled }).onConflictDoUpdate({
         target: [userMenuAccess.userId, userMenuAccess.menuKey],
         set: { enabled: body.enabled, updatedAt: new Date() },
       });
+      enabled = body.enabled;
     }
     await tx.insert(auditEvents).values({
       actorUserId: admin.userId,
@@ -76,6 +73,6 @@ export async function PATCH(request: Request, { params }: UserRoute) {
       entityId: userId,
       details: { role: body.role, menuKey: menu.key, enabled: body.enabled },
     });
-    return apiSuccess({ menuKey: menu.key, override: body.enabled });
+    return apiSuccess({ menuKey: menu.key, override: body.enabled, enabled });
   });
 }
