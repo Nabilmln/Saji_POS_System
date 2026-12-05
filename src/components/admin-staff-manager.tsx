@@ -11,6 +11,8 @@ import { PasswordInput, Pagination, Panel, Button, Alert, Input, LoadingState, S
 import { DataTable, TableAction, TableActions } from "@/components/ui/data-table";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { AdminMenuAccess } from "@/components/admin-menu-access";
+import { IndividualMenuAccess, type SelectedAccessUser } from "@/components/individual-menu-access";
 import { ROLE_LABELS, TEAM_ROLES, type StaffRole, type ToggleableRole } from "@/lib/rbac";
 
 type Staff = {
@@ -37,6 +39,8 @@ export function StaffManager() {
   const { page, setPage, pageSize, setPageSize } = usePagination();
   const [hasNext, setHasNext] = useState(false);
   const [editing, setEditing] = useState<Staff | "new" | null>(null);
+  const [accessUser, setAccessUser] = useState<SelectedAccessUser | null>(null);
+  const [showRoleAccess, setShowRoleAccess] = useState(false);
   const [passwordEditing, setPasswordEditing] = useState(false);
   const [deleting, setDeleting] = useState<Staff | null>(null);
   const [name, setName] = useState("");
@@ -88,6 +92,7 @@ export function StaffManager() {
 
   function begin(item: Staff | "new", resetPassword = false) {
     if (document.activeElement instanceof HTMLElement) editorTrigger.current = document.activeElement;
+    setAccessUser(null);
     setEditing(item);
     setPasswordEditing(resetPassword);
     setPassword("");
@@ -283,15 +288,22 @@ export function StaffManager() {
           </>
         ) : null}
       </section>}
+      {showRoleAccess && <AdminMenuAccess onClose={() => setShowRoleAccess(false)} />}
+      {accessUser && <IndividualMenuAccess user={accessUser} onClose={() => setAccessUser(null)} />}
       <Panel className="admin-panel">
         <div className="admin-section-head">
           <div>
             <h2>{t("Daftar pengguna")}</h2>
             <p className="muted">{t("Kelola profil karyawan, kontak, dan peran akses.")}</p>
           </div>
-          <Button className="primary-button" disabled={busy} onClick={() => begin("new")}>
-            {t("Tambah Pengguna")}
-          </Button>
+          <div className="admin-actions" style={{ marginTop: 0 }}>
+            <Button type="button" className="secondary-button" disabled={busy} onClick={() => setShowRoleAccess((prev) => !prev)}>
+              {t(showRoleAccess ? "Tutup Akses Peran" : "Akses Peran")}
+            </Button>
+            <Button className="primary-button" disabled={busy} onClick={() => begin("new")}>
+              {t("Tambah Pengguna")}
+            </Button>
+          </div>
         </div>
         {error && !editing && <Alert role="alert">{t(error)}</Alert>}
 
@@ -330,6 +342,7 @@ export function StaffManager() {
                     <TableAction action="edit" disabled={busy} onClick={() => begin(item)} />
                     {item.role !== "ADMIN" && (
                       <>
+                        <TableAction action="access" disabled={busy} onClick={() => { setEditing(null); setCredentials(null); setAccessUser({ userId: item.userId, displayName: item.displayName, role: item.role as ToggleableRole }); }} />
                         <TableAction action="password" disabled={busy} onClick={() => begin(item, true)} />
                         <TableAction action={item.isActive ? "deactivate" : "activate"} disabled={busy} onClick={() => void toggle(item)} />
                         <TableAction action="delete" disabled={busy} onClick={() => setDeleting(item)} />

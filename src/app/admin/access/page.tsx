@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function AdminAccessPage() {
-  redirect("/admin/staff?tab=access");
+  redirect("/admin/staff");
 }

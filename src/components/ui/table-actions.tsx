@@ -2,12 +2,13 @@
 
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import Link from "next/link";
-import { CheckCircleIcon, EyeIcon, KeyIcon, PencilSimpleIcon, PowerIcon, ReceiptIcon, SignInIcon, SquaresFourIcon, TrashSimpleIcon, XCircleIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, EyeIcon, KeyIcon, PencilSimpleIcon, PowerIcon, ReceiptIcon, ShieldCheckIcon, SignInIcon, SquaresFourIcon, TrashSimpleIcon, XCircleIcon } from "@phosphor-icons/react";
 import { useLocale } from "@/components/locale-provider";
 import { Button } from "./controls";
 
 const actions = {
   edit: { icon: PencilSimpleIcon, label: "Edit" },
+  access: { icon: ShieldCheckIcon, label: "Atur akses menu" },
   rename: { icon: PencilSimpleIcon, label: "Ubah nama" },
   renumber: { icon: PencilSimpleIcon, label: "Ubah nomor" },
   password: { icon: KeyIcon, label: "Atur kata sandi" },
