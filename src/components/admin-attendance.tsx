@@ -136,7 +136,10 @@ export function AdminAttendance() {
         </DataTable> : <p className="empty-state">{t("Belum ada data absensi.")}</p>)}
     </Panel>
     {!loading && !loadError && selected && <Panel className="admin-panel">
-      <div className="admin-section-head"><h2>{t("Riwayat absensi {0}", { 0: selected.displayName })}</h2></div>
+      <div className="admin-section-head">
+        <h2>{t("Riwayat absensi {0}", { 0: selected.displayName })}</h2>
+        <Button type="button" className="text-button" onClick={() => selectMember("")}>{t("Tutup")}</Button>
+      </div>
       {selected.records.length ? <DataTable caption={t("Riwayat absensi karyawan")} revision={JSON.stringify(selected.records)}
         columns={[t("Tanggal"), t("Waktu Masuk"), t("Waktu Keluar"), t("Status"), t("Catatan")]}>
         {selected.records.map((entry) => <tr key={entry.id}>
