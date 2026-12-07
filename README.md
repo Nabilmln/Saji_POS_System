@@ -54,7 +54,7 @@ All staff members sign in through the unified `/login` page. The system inspects
 
 Monthly attendance groups punches by the WIB shift date. Absence totals count days explicitly recorded as absent.
 
-In User Management → Menu Access, General controls each role. Individual can allow or deny an eligible menu for one account or restore the role default. Required menus and role boundaries still apply. Changing an account’s role clears its individual overrides.
+In User Management, **Role access** sets the default access for each role, and each user row includes a **Manage menu access** action to allow or deny eligible menus for that account or restore the role default. Required menus and role boundaries still apply. Changing an account’s role clears its individual overrides.
 
 ## Set up your own copy
 
