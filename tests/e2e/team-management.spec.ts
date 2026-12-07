@@ -4,22 +4,16 @@ import { test, expect, signIn, call } from "./fixtures";
 test("the owner uses one full-width workspace for users and menu access", async ({ page }) => {
   await signIn(page, "admin");
   await page.goto("/admin/staff");
-  const tabs = page.getByRole("tablist", { name: "Manajemen Pengguna" });
-  const users = tabs.getByRole("tab", { name: "Pengguna", exact: true });
-  const access = tabs.getByRole("tab", { name: "Akses Menu", exact: true });
-  await expect(users).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tablist")).toHaveCount(0);
   await expect(page.getByRole("table", { name: "Daftar pengguna" })).toBeVisible();
   await expect(page.locator(".workspace-detail")).toHaveCount(0);
   await expect(page.locator(".staff-sidebar a[href='/admin/access']")).toHaveCount(0);
 
-  await users.press("ArrowRight");
-  await expect(access).toBeFocused();
-  await expect(page).toHaveURL(/\/admin\/staff\?tab=access$/);
-  const matrix = page.getByRole("table", { name: "Matriks akses menu" });
-  await expect(matrix).toContainText("Meja & Pesanan");
-  await expect(matrix).not.toContainText("/pos");
-  await page.goBack();
-  await expect(users).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Akses Peran", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Akses Bawaan Peran" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Penyajian (Kasir)", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Tutup Akses Peran", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Akses Bawaan Peran" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Tambah Pengguna" }).click();
   const editor = page.getByRole("region", { name: "Pengguna baru" });
@@ -29,8 +23,7 @@ test("the owner uses one full-width workspace for users and menu access", async 
   await expect(editor).toHaveCount(0);
 
   await page.goto("/admin/access");
-  await expect(page).toHaveURL(/\/admin\/staff\?tab=access$/);
-  await expect(matrix).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/staff$/);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -41,7 +34,8 @@ test("individual menu access changes the menu and API for only the selected acco
   const displayName = `Menu Cashier ${suffix}`;
   const email = `menu-${suffix}@example.test`;
   const password = "individual-menu-test-password";
-  const created = await call(page.request, "/admin/staff", "POST", { displayName, email, password, role: "CASHIER" });
+  const phone = "081234567891";
+  const created = await call(page.request, "/admin/staff", "POST", { displayName, email, phone, password, role: "CASHIER" });
   await expect(created).toBeOK();
   const { userId } = (await created.json()).data;
   data.staffIds.push(userId);
@@ -57,13 +51,16 @@ test("individual menu access changes the menu and API for only the selected acco
     await expect(cashier).toHaveURL(/\/pos$/);
     expect((await call(cashier.request, "/staff/serving")).status()).toBe(403);
     expect((await call(cashier.request, settingsPath)).status()).toBe(403);
+    expect((await call(cashier.request, "/admin/menu-access/people")).status()).toBe(403);
 
-    await page.goto("/admin/staff?tab=access");
-    const scope = page.getByRole("tablist", { name: "Cakupan akses menu" });
-    await scope.getByRole("tab", { name: "Per Pengguna" }).click();
-    await page.getByRole("combobox", { name: "Pengguna", exact: true }).click();
-    await page.getByRole("option", { name: `${displayName} · ${email}`, exact: true }).click();
-    const serving = page.getByRole("combobox", { name: "Akses menu untuk Penyajian" });
+    await page.goto("/admin/staff");
+    const table = page.getByRole("table", { name: "Daftar pengguna" });
+    const row = table.locator("tbody tr", { hasText: email });
+    await expect(row).toBeVisible();
+    await row.getByRole("button", { name: "Atur akses menu", exact: true }).click();
+    await expect(page.getByRole("heading", { name: `Akses menu untuk ${displayName}` })).toBeVisible();
+
+    const serving = page.getByRole("combobox", { name: `Akses Penyajian untuk ${displayName}` });
     await serving.selectOption("allow");
     await expect(serving).toHaveValue("allow");
     expect((await call(cashier.request, "/staff/serving")).status()).toBe(200);
@@ -71,7 +68,7 @@ test("individual menu access changes the menu and API for only the selected acco
     await expect(cashier.getByRole("link", { name: "Penyajian", exact: true })).toBeVisible();
     expect((await call(page.request, settingsPath, "PATCH", { role: "CASHIER", menuKey: "/pos", enabled: false })).status()).toBe(409);
 
-    const transactions = page.getByRole("combobox", { name: "Akses menu untuk Riwayat Transaksi" });
+    const transactions = page.getByRole("combobox", { name: `Akses Riwayat Transaksi untuk ${displayName}` });
     await transactions.selectOption("deny");
     await expect(transactions).toHaveValue("deny");
     expect((await call(cashier.request, "/staff/payments")).status()).toBe(403);
@@ -88,7 +85,7 @@ test("individual menu access changes the menu and API for only the selected acco
     await page.screenshot({ path: testInfo.outputPath("individual-access-desktop.png"), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "English", exact: true }).click();
-    await expect(page.getByRole("table", { name: "Individual menu access" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: `Menu access for ${displayName}` })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath("individual-access-mobile-en.png"), fullPage: true });
 

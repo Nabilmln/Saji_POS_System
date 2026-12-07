@@ -45,7 +45,7 @@ test("owner navigation uses shared localized skeletons without blocking the side
   await expect(page.locator(".staff-shell:visible")).toHaveClass(/hover-navigation/);
   for (const [name, pattern, shape] of [
     ["Meja & QR", "**/api/admin/tables", ".skeleton-grid"],
-    ["Manajemen Pengguna", "**/api/admin/staff?*", ".skeleton-table"],
+    ["Pengguna & Akses", "**/api/admin/staff?*", ".skeleton-table"],
     ["Diskon & Pajak", "**/api/admin/settings/billing", ".skeleton-form"],
   ]) {
     const done = await hold(page, pattern);
