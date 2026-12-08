@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { adminApi, adminPage, AdminApiError, jsonRequest } from "@/lib/admin/client";
 import { usePagination } from "@/lib/use-pagination";
 import { formatDate } from "@/lib/time";
-import { PasswordInput, Pagination, Panel, Button, Alert, Input, LoadingState, Selection, Textarea } from "@/components/ui/controls";
+import { PasswordInput, Pagination, Panel, Button, Alert, Input, LoadingState, Selection, Switch, Textarea } from "@/components/ui/controls";
 import { DataTable, TableAction, TableActions } from "@/components/ui/data-table";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -49,6 +49,7 @@ export function StaffManager() {
   const [address, setAddress] = useState("");
   const [role, setRole] = useState<ToggleableRole>("STAFF");
   const [employmentStatus, setEmploymentStatus] = useState<"ACTIVE" | "ON_LEAVE" | "INACTIVE">("ACTIVE");
+  const [grantAccess, setGrantAccess] = useState(true);
   const [password, setPassword] = useState("");
   const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -104,6 +105,7 @@ export function StaffManager() {
     setAddress(item === "new" ? "" : item.address ?? "");
     setRole(item === "new" || item.role === "ADMIN" ? "STAFF" : item.role);
     setEmploymentStatus(item === "new" ? "ACTIVE" : item.employmentStatus);
+    setGrantAccess(item === "new" ? true : item.isActive);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -125,12 +127,13 @@ export function StaffManager() {
             editing === "new"
               ? {
                   email: email.trim(),
-                  password,
+                  ...(grantAccess ? { password } : {}),
                   displayName: name.trim(),
                   role,
                   phone: phone.trim() || null,
                   address: address.trim() || null,
                   employmentStatus,
+                  isActive: grantAccess,
                 }
               : {
                   displayName: name.trim(),
@@ -141,7 +144,7 @@ export function StaffManager() {
                 },
           ),
         );
-        if (editing === "new") setCredentials({ email: email.trim(), password });
+        if (editing === "new" && grantAccess) setCredentials({ email: email.trim(), password });
         setNotice({
           text: editing === "new"
             ? "Akun pengguna dibuat. Bagikan email dan kata sandi secara pribadi."
@@ -179,6 +182,7 @@ export function StaffManager() {
     setNotice("");
     try {
       await adminApi(`/api/admin/staff/${item.userId}`, jsonRequest("PATCH", { isActive: !item.isActive }));
+      setAccessUser((current) => current && current.userId === item.userId ? { ...current, isActive: !item.isActive } : current);
       await load();
       setNotice(statusNotice(item.displayName, item.isActive ? "Nonaktif" : "Aktif"));
     } catch (cause) {
@@ -262,7 +266,17 @@ export function StaffManager() {
                   </div>
                 </>
               )}
-              {(editing === "new" || passwordEditing) && (
+              {editing === "new" && (
+                <div className="admin-form-wide">
+                  <Switch
+                    label={t("Berikan akses login sistem")}
+                    checked={grantAccess}
+                    stateLabels={{ on: "Aktif", off: "Tanpa akses" }}
+                    onChange={setGrantAccess}
+                  />
+                </div>
+              )}
+              {((editing === "new" && grantAccess) || passwordEditing) && (
                 <label className="admin-form-wide">
                   {t(passwordEditing ? "Kata sandi baru" : "Kata sandi")}
                   <PasswordInput autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} />
@@ -289,7 +303,17 @@ export function StaffManager() {
         ) : null}
       </section>}
       {showRoleAccess && <AdminMenuAccess onClose={() => setShowRoleAccess(false)} />}
-      {accessUser && <IndividualMenuAccess user={accessUser} onClose={() => setAccessUser(null)} />}
+      {accessUser && (
+        <IndividualMenuAccess
+          user={accessUser}
+          busy={busy}
+          onToggleSystemAccess={async () => {
+            const target = staff.find((entry) => entry.userId === accessUser.userId);
+            if (target) await toggle(target);
+          }}
+          onClose={() => setAccessUser(null)}
+        />
+      )}
       <Panel className="admin-panel">
         <div className="admin-section-head">
           <div>
@@ -311,40 +335,34 @@ export function StaffManager() {
           <LoadingState variant="table">{t("Memuat pengguna…")}</LoadingState>
         ) : staff.length ? (
           <DataTable
+            className="staff-directory-table"
             revision={JSON.stringify(staff)}
             caption={t("Daftar pengguna")}
-            columns={[t("Nama"), t("Kontak"), t("Peran"), t("Status"), t("Tindakan")]}
+            columns={[t("Nama"), t("Email"), t("Telepon"), t("Alamat"), t("Peran"), t("Status Karyawan"), t("Akses Sistem"), t("Dibuat"), t("Tindakan")]}
           >
             {staff.map((item) => (
               <tr key={item.userId}>
-                <th scope="row">
-                  <div>{item.displayName}</div>
-                  <small className="muted">{formatDate(item.createdAt, locale)}</small>
-                </th>
-                <td>
-                  <div>{item.email ?? t("Email tidak tersedia")}</div>
-                  {item.phone && <small className="table-secondary">{item.phone}</small>}
-                  {item.address && <small className="table-secondary">{item.address}</small>}
-                </td>
+                <th scope="row">{item.displayName}</th>
+                <td>{item.email ?? "—"}</td>
+                <td>{item.phone ?? "—"}</td>
+                <td>{item.address ?? "—"}</td>
                 <td>
                   <span className="admin-pill">{t(ROLE_LABELS[item.role])}</span>
                 </td>
                 <td>
-                  <StatusBadge status={item.isActive ? "ACTIVE" : "INACTIVE"} />
-                  {item.employmentStatus !== "ACTIVE" && (
-                    <small className="muted" style={{ display: "block", marginTop: 4 }}>
-                      {t(employmentLabel(item.employmentStatus))}
-                    </small>
-                  )}
+                  <span className="admin-pill">{t(employmentLabel(item.employmentStatus))}</span>
                 </td>
+                <td>
+                  <StatusBadge status={item.isActive ? "ACTIVE" : "INACTIVE"} />
+                </td>
+                <td>{formatDate(item.createdAt, locale)}</td>
                 <td>
                   <TableActions>
                     <TableAction action="edit" disabled={busy} onClick={() => begin(item)} />
                     {item.role !== "ADMIN" && (
                       <>
-                        <TableAction action="access" disabled={busy} onClick={() => { setEditing(null); setCredentials(null); setAccessUser({ userId: item.userId, displayName: item.displayName, role: item.role as ToggleableRole }); }} />
+                        <TableAction action="access" disabled={busy} onClick={() => { setEditing(null); setCredentials(null); setAccessUser({ userId: item.userId, displayName: item.displayName, role: item.role as ToggleableRole, isActive: item.isActive }); }} />
                         <TableAction action="password" disabled={busy} onClick={() => begin(item, true)} />
-                        <TableAction action={item.isActive ? "deactivate" : "activate"} disabled={busy} onClick={() => void toggle(item)} />
                         <TableAction action="delete" disabled={busy} onClick={() => setDeleting(item)} />
                       </>
                     )}
