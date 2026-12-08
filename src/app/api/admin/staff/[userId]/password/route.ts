@@ -3,12 +3,12 @@ import { z } from "zod";
 import { db } from "@/db";
 import { auditEvents, staffProfiles } from "@/db/schema";
 import { parseBody } from "@/lib/admin/master-data";
-import { cashierAccountSchema } from "@/lib/admin/staff-contracts";
+import { staffPasswordSchema } from "@/lib/admin/staff-contracts";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { requireAdmin } from "@/lib/auth/guards";
 import { auth } from "@/lib/auth/server";
 
-const passwordSchema = z.strictObject({ password: cashierAccountSchema.shape.password });
+const passwordSchema = z.strictObject({ password: staffPasswordSchema });
 
 export async function POST(request: Request, context: { params: Promise<{ userId: string }> }) {
   const admin = await requireAdmin(request);

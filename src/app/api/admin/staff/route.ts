@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { asc, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
   try {
     created = await auth.admin.createUser({
       email: body.email, name: body.displayName,
-      password: body.password, role: "user",
+      password: body.password ?? randomBytes(24).toString("hex"), role: "user",
     });
   } catch {
     return apiError(503, "AUTH_USER_CREATE_FAILED", "Akun tim tidak dapat dibuat.");
@@ -82,6 +83,7 @@ export async function POST(request: Request) {
         address: body.address ?? null,
         role: body.role,
         employmentStatus: body.employmentStatus,
+        isActive: body.isActive,
       }).returning();
       await tx.insert(auditEvents).values({
         actorUserId: admin.userId, actorType: "STAFF", action: "STAFF_CREATED",
