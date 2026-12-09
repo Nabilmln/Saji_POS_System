@@ -57,10 +57,11 @@ test("individual menu access changes the menu and API for only the selected acco
     const table = page.getByRole("table", { name: "Daftar pengguna" });
     const row = table.locator("tbody tr", { hasText: email });
     await expect(row).toBeVisible();
-    await row.getByRole("button", { name: "Atur akses menu", exact: true }).click();
-    await expect(page.getByRole("heading", { name: `Akses menu untuk ${displayName}` })).toBeVisible();
+    await row.getByRole("button", { name: "Akses", exact: true }).click();
+    const accessModal = page.getByRole("dialog", { name: `Akses menu untuk ${displayName}` });
+    await expect(accessModal).toBeVisible();
 
-    const serving = page.getByRole("combobox", { name: `Akses Penyajian untuk ${displayName}` });
+    const serving = accessModal.getByRole("combobox", { name: `Akses Penyajian untuk ${displayName}` });
     await serving.selectOption("allow");
     await expect(serving).toHaveValue("allow");
     expect((await call(cashier.request, "/staff/serving")).status()).toBe(200);
@@ -68,7 +69,7 @@ test("individual menu access changes the menu and API for only the selected acco
     await expect(cashier.getByRole("link", { name: "Penyajian", exact: true })).toBeVisible();
     expect((await call(page.request, settingsPath, "PATCH", { role: "CASHIER", menuKey: "/pos", enabled: false })).status()).toBe(409);
 
-    const transactions = page.getByRole("combobox", { name: `Akses Riwayat Transaksi untuk ${displayName}` });
+    const transactions = accessModal.getByRole("combobox", { name: `Akses Riwayat Transaksi untuk ${displayName}` });
     await transactions.selectOption("deny");
     await expect(transactions).toHaveValue("deny");
     expect((await call(cashier.request, "/staff/payments")).status()).toBe(403);
@@ -85,7 +86,7 @@ test("individual menu access changes the menu and API for only the selected acco
     await page.screenshot({ path: testInfo.outputPath("individual-access-desktop.png"), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "English", exact: true }).click();
-    await expect(page.getByRole("heading", { name: `Menu access for ${displayName}` })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: `Menu access for ${displayName}` })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath("individual-access-mobile-en.png"), fullPage: true });
 

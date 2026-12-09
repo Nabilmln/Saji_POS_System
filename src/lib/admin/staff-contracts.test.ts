@@ -7,4 +7,6 @@ it("requires owner-supplied cashier credentials and rejects owner registration",
   expect(cashierAccountSchema.parse({ ...account, role: "STAFF" }).role).toBe("STAFF");
   expect(cashierAccountSchema.safeParse({ ...account, password: "short" }).success).toBe(false);
   expect(cashierAccountSchema.safeParse({ ...account, role: "ADMIN" }).success).toBe(false);
+  expect(cashierAccountSchema.safeParse({ email: "kitchen@example.test", displayName: "Staf Dapur", role: "STAFF", isActive: false }).success).toBe(true);
+  expect(cashierAccountSchema.safeParse({ email: "kitchen@example.test", displayName: "Staf Dapur", role: "STAFF", isActive: true }).success).toBe(false);
 });
