@@ -57,12 +57,18 @@ export function StaffManager() {
   const [error, setError] = useState("");
   const setNotice = useNotice();
   const confirm = useConfirmation();
-  const editorRef = useRef<HTMLElement>(null);
+  const editorRef = useRef<HTMLDialogElement>(null);
   const editorTrigger = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (editing || credentials) editorRef.current?.focus();
-  }, [editing, credentials]);
+    const dialog = editorRef.current;
+    if (!dialog) return;
+    if (editing || (credentials && !accessUser)) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [editing, credentials, accessUser]);
 
   function closeEditor() {
     setEditing(null);
@@ -120,7 +126,7 @@ export function StaffManager() {
         setCredentials({ email, password });
         setNotice({ text: "Kata sandi pengguna diperbarui. Pengguna harus masuk kembali.", subject: name });
       } else {
-        await adminApi(
+        const savedUser = await adminApi<Staff>(
           editing === "new" ? "/api/admin/staff" : `/api/admin/staff/${editing.userId}`,
           jsonRequest(
             editing === "new" ? "POST" : "PATCH",
@@ -144,10 +150,15 @@ export function StaffManager() {
                 },
           ),
         );
-        if (editing === "new" && grantAccess) setCredentials({ email: email.trim(), password });
+        if (editing === "new" && grantAccess) {
+          setCredentials({ email: email.trim(), password });
+          setAccessUser({ userId: savedUser.userId, displayName: savedUser.displayName, role: savedUser.role as ToggleableRole, isActive: true });
+        }
         setNotice({
           text: editing === "new"
-            ? "Akun pengguna dibuat. Bagikan email dan kata sandi secara pribadi."
+            ? grantAccess
+              ? "Akun pengguna dibuat. Lanjutkan memilih akses menu untuk akun ini."
+              : "Akun pengguna dibuat tanpa akses login sistem."
             : "Profil pengguna diperbarui.",
           subject: name.trim(),
         });
@@ -211,7 +222,15 @@ export function StaffManager() {
 
   return (
     <div className="admin-stack">
-      {(editing || credentials) && <section className="admin-panel user-editor" ref={editorRef} tabIndex={-1} aria-labelledby="user-editor-title">
+      {(editing || (credentials && !accessUser)) && <dialog
+        ref={editorRef}
+        className="app-dialog pos-dialog access-modal user-editor"
+        aria-labelledby="user-editor-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          if (!busy) closeEditor();
+        }}
+      >
         {editing ? (
           <form className="admin-form" onSubmit={save}>
             <div className="admin-section-head">
@@ -301,17 +320,18 @@ export function StaffManager() {
             </div>
           </>
         ) : null}
-      </section>}
+      </dialog>}
       {showRoleAccess && <AdminMenuAccess onClose={() => setShowRoleAccess(false)} />}
       {accessUser && (
         <IndividualMenuAccess
           user={accessUser}
+          initialCredentials={credentials}
           busy={busy}
           onToggleSystemAccess={async () => {
             const target = staff.find((entry) => entry.userId === accessUser.userId);
             if (target) await toggle(target);
           }}
-          onClose={() => setAccessUser(null)}
+          onClose={() => { setAccessUser(null); setCredentials(null); }}
         />
       )}
       <Panel className="admin-panel">

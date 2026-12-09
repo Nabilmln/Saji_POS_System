@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale } from "@/components/locale-provider";
-import { Alert, Button, LoadingState } from "@/components/ui/controls";
+import { Alert, Button, Input, LoadingState, PasswordInput } from "@/components/ui/controls";
 import { useNotice } from "@/components/ui/notice";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { adminApi, AdminApiError, jsonRequest } from "@/lib/admin/client";
@@ -20,11 +20,13 @@ export type SelectedAccessUser = {
 
 export function IndividualMenuAccess({
   user,
+  initialCredentials = null,
   busy = false,
   onToggleSystemAccess,
   onClose,
 }: {
   user: SelectedAccessUser;
+  initialCredentials?: { email: string; password: string } | null;
   busy?: boolean;
   onToggleSystemAccess: () => Promise<void>;
   onClose: () => void;
@@ -110,6 +112,14 @@ export function IndividualMenuAccess({
           {t("Tutup")}
         </Button>
       </div>
+
+      {initialCredentials && (
+        <div className="credential-preview" style={{ marginBottom: 12 }}>
+          <label>{t("Email")}<Input readOnly value={initialCredentials.email} /></label>
+          <label>{t("Kata sandi")}<PasswordInput readOnly autoComplete="off" value={initialCredentials.password} /></label>
+          <p className="detail-note" style={{ margin: 0 }}>{t("Salin dan bagikan secara pribadi. Kredensial ini hilang saat ditutup atau halaman dimuat ulang.")}</p>
+        </div>
+      )}
 
       <div className="access-system-box">
         <div>

@@ -10,14 +10,15 @@ test("the owner uses one full-width workspace for users and menu access", async 
   await expect(page.locator(".staff-sidebar a[href='/admin/access']")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Akses Peran", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Akses Bawaan Peran" })).toBeVisible();
-  await expect(page.getByRole("switch", { name: "Penyajian (Kasir)", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Tutup Akses Peran", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Akses Bawaan Peran" })).toHaveCount(0);
+  const roleDialog = page.getByRole("dialog", { name: "Akses Bawaan Peran" });
+  await expect(roleDialog).toBeVisible();
+  await expect(roleDialog.getByRole("switch", { name: "Penyajian (Kasir)", exact: true })).toBeVisible();
+  await roleDialog.getByRole("button", { name: "Tutup", exact: true }).click();
+  await expect(roleDialog).toHaveCount(0);
 
   await page.getByRole("button", { name: "Tambah Pengguna" }).click();
-  const editor = page.getByRole("region", { name: "Pengguna baru" });
-  await expect(editor).toBeFocused();
+  const editor = page.getByRole("dialog", { name: "Pengguna baru" });
+  await expect(editor).toBeVisible();
   await expect(editor.getByRole("combobox", { name: "Peran" })).toBeVisible();
   await editor.getByRole("button", { name: "Batal", exact: true }).click();
   await expect(editor).toHaveCount(0);

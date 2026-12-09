@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale } from "@/components/locale-provider";
 import { useNotice } from "@/components/ui/notice";
 import { adminApi, jsonRequest } from "@/lib/admin/client";
-import { Alert, Button, LoadingState, Panel, Selection, Switch } from "@/components/ui/controls";
+import { Alert, Button, LoadingState, Selection, Switch } from "@/components/ui/controls";
 import { isMenuLocked, ROLE_LABELS, TEAM_ROLES, type ToggleableRole } from "@/lib/rbac";
 
 type MenuAccessRow = {
@@ -13,14 +13,24 @@ type MenuAccessRow = {
   access: Record<ToggleableRole, boolean | null>;
 };
 
-export function AdminMenuAccess({ onClose }: { onClose?: () => void }) {
+export function AdminMenuAccess({ onClose }: { onClose: () => void }) {
   const { t } = useLocale();
   const setNotice = useNotice();
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [rows, setRows] = useState<MenuAccessRow[]>([]);
   const [role, setRole] = useState<ToggleableRole>("CASHIER");
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -61,22 +71,34 @@ export function AdminMenuAccess({ onClose }: { onClose?: () => void }) {
   const eligibleRows = rows.filter((row) => row.access[role] !== null);
 
   return (
-    <Panel className="admin-panel">
+    <dialog
+      ref={dialogRef}
+      className="app-dialog pos-dialog access-modal"
+      aria-labelledby="role-access-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busyKey) onClose();
+      }}
+    >
       <div className="admin-section-head">
         <div>
-          <h2>{t("Akses Bawaan Peran")}</h2>
-          <p className="muted">{t("Atur akses setiap peran ke fitur yang tersedia.")}</p>
+          <h2 id="role-access-title">{t("Akses Bawaan Peran")}</h2>
+          <p className="muted" style={{ margin: "2px 0 0" }}>
+            {t("Atur akses setiap peran ke fitur yang tersedia.")}
+          </p>
         </div>
-        <div className="admin-actions" style={{ marginTop: 0 }}>
-          <Selection
-            label="Peran"
-            kind="segments"
-            value={role}
-            onChange={(value) => setRole(value as ToggleableRole)}
-            options={TEAM_ROLES.map((value) => ({ value, label: t(ROLE_LABELS[value]) }))}
-          />
-          {onClose && <Button type="button" className="text-button" onClick={onClose}>{t("Tutup")}</Button>}
-        </div>
+        <Button type="button" className="text-button" disabled={Boolean(busyKey)} onClick={onClose}>
+          {t("Tutup")}
+        </Button>
+      </div>
+      <div style={{ marginBottom: 12 }}>
+        <Selection
+          label="Peran"
+          kind="segments"
+          value={role}
+          onChange={(value) => setRole(value as ToggleableRole)}
+          options={TEAM_ROLES.map((value) => ({ value, label: t(ROLE_LABELS[value]) }))}
+        />
       </div>
       {error && <Alert role="alert">{t(error)}</Alert>}
       {loading ? (
@@ -101,6 +123,6 @@ export function AdminMenuAccess({ onClose }: { onClose?: () => void }) {
           })}
         </div>
       )}
-    </Panel>
+    </dialog>
   );
 }
