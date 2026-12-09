@@ -23,6 +23,9 @@ export function PosAttendance() {
   const setNotice = useNotice();
   const [data, setData] = useState<TodayAttendance | null>(null);
   const [notes, setNotes] = useState("");
+  const [employeeName, setEmployeeName] = useState("");
+  const [employeeNotes, setEmployeeNotes] = useState("");
+  const [employeeError, setEmployeeError] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -66,8 +69,80 @@ export function PosAttendance() {
     }
   }
 
+  async function submitEmployee(action: "CLOCK_IN" | "CLOCK_OUT") {
+    const name = employeeName.trim();
+    if (!name) {
+      setEmployeeError("Masukkan nama karyawan terlebih dahulu.");
+      return;
+    }
+    setBusy(true);
+    setEmployeeError("");
+    try {
+      await adminApi(
+        "/api/staff/attendance",
+        jsonRequest("POST", {
+          action,
+          employeeName: name,
+          ...(employeeNotes.trim() ? { notes: employeeNotes.trim() } : {}),
+        }),
+      );
+      setEmployeeName("");
+      setEmployeeNotes("");
+      await load();
+      setNotice({
+        text: action === "CLOCK_IN" ? "Clock-In berhasil dicatat." : "Clock-Out berhasil dicatat.",
+        subject: name,
+      });
+    } catch (cause) {
+      setEmployeeError(cause instanceof Error ? cause.message : "Gagal mencatat absensi.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="admin-stack">
+      <Panel className="admin-panel">
+        <div className="admin-section-head">
+          <div>
+            <h2>{t("Input Absensi Karyawan")}</h2>
+            <p className="muted">{t("Masukkan nama karyawan untuk mencatat jam masuk atau keluar (verifikasi OTP akan ditambahkan nanti).")}</p>
+          </div>
+        </div>
+        {employeeError && <Alert role="alert">{t(employeeError)}</Alert>}
+        <div className="admin-form">
+          <div className="admin-form-grid">
+            <label>
+              {t("Nama karyawan")}
+              <Input
+                maxLength={120}
+                placeholder={t("Contoh: Budi")}
+                disabled={busy}
+                value={employeeName}
+                onChange={(e) => setEmployeeName(e.target.value)}
+              />
+            </label>
+            <label>
+              {t("Catatan Shift (Opsional)")}
+              <Input
+                maxLength={300}
+                disabled={busy}
+                value={employeeNotes}
+                onChange={(e) => setEmployeeNotes(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="admin-actions">
+            <Button type="button" className="primary-button" disabled={busy} onClick={() => void submitEmployee("CLOCK_IN")}>
+              {busy ? t("Menyimpan…") : t("Catat masuk")}
+            </Button>
+            <Button type="button" className="secondary-button" disabled={busy} onClick={() => void submitEmployee("CLOCK_OUT")}>
+              {busy ? t("Menyimpan…") : t("Catat keluar")}
+            </Button>
+          </div>
+        </div>
+      </Panel>
+
       <Panel className="admin-panel">
         <div className="admin-section-head">
           <div>

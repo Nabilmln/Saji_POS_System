@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { auditEvents, staffAttendance, staffProfiles } from "@/db/schema";
@@ -9,6 +9,7 @@ import { restaurantDate } from "@/lib/time";
 
 const actionSchema = z.strictObject({
   action: z.enum(["CLOCK_IN", "CLOCK_OUT"]),
+  employeeName: z.string().trim().min(1).max(120).optional(),
   notes: z.string().trim().max(300).optional(),
 });
 
@@ -37,12 +38,24 @@ export async function POST(request: Request) {
   if (body instanceof Response) return body;
 
   return db.transaction(async (tx) => {
+    let targetUserId = staff.userId;
+    let targetName: string | undefined;
+    if (body.employeeName) {
+      const matches = await tx.select({ userId: staffProfiles.userId, displayName: staffProfiles.displayName })
+        .from(staffProfiles)
+        .where(and(isNull(staffProfiles.deletedAt), ilike(staffProfiles.displayName, body.employeeName)));
+      if (!matches.length) return apiError(404, "STAFF_NOT_FOUND", "Karyawan dengan nama tersebut tidak ditemukan.");
+      if (matches.length > 1) return apiError(409, "AMBIGUOUS_STAFF_NAME", "Nama karyawan cocok dengan lebih dari satu akun. Gunakan nama lengkap.");
+      targetUserId = matches[0].userId;
+      targetName = matches[0].displayName;
+    }
+
     await tx.select({ userId: staffProfiles.userId }).from(staffProfiles)
-      .where(eq(staffProfiles.userId, staff.userId)).for("update");
+      .where(eq(staffProfiles.userId, targetUserId)).for("update");
     const now = new Date();
     const shiftDate = restaurantDate(now);
     const [openRecord] = await tx.select().from(staffAttendance)
-      .where(and(eq(staffAttendance.userId, staff.userId), workedShift, isNull(staffAttendance.clockOutAt)))
+      .where(and(eq(staffAttendance.userId, targetUserId), workedShift, isNull(staffAttendance.clockOutAt)))
       .orderBy(desc(staffAttendance.clockInAt)).limit(1);
 
     if (body.action === "CLOCK_IN") {
@@ -50,7 +63,7 @@ export async function POST(request: Request) {
       const [row] = await tx
         .insert(staffAttendance)
         .values({
-          userId: staff.userId,
+          userId: targetUserId,
           shiftDate,
           clockInAt: now,
           status: "PRESENT",
@@ -63,7 +76,7 @@ export async function POST(request: Request) {
         action: "STAFF_CLOCK_IN",
         entityType: "STAFF_ATTENDANCE",
         entityId: row.id,
-        details: { shiftDate },
+        details: { shiftDate, ...(targetName ? { targetUserId, employeeName: targetName } : {}) },
       });
       return apiSuccess(row, 201);
     }
@@ -80,7 +93,7 @@ export async function POST(request: Request) {
       action: "STAFF_CLOCK_OUT",
       entityType: "STAFF_ATTENDANCE",
       entityId: row.id,
-      details: { shiftDate: openRecord.shiftDate },
+      details: { shiftDate: openRecord.shiftDate, ...(targetName ? { targetUserId, employeeName: targetName } : {}) },
     });
     return apiSuccess(row);
   });
