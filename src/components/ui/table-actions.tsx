@@ -2,25 +2,24 @@
 
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import Link from "next/link";
-import { CheckCircleIcon, EyeIcon, KeyIcon, PencilSimpleIcon, PowerIcon, ReceiptIcon, ShieldCheckIcon, SignInIcon, SquaresFourIcon, TrashSimpleIcon, XCircleIcon } from "@phosphor-icons/react";
 import { useLocale } from "@/components/locale-provider";
 import { Button } from "./controls";
 
 const actions = {
-  edit: { icon: PencilSimpleIcon, label: "Edit" },
-  access: { icon: ShieldCheckIcon, label: "Atur akses menu" },
-  rename: { icon: PencilSimpleIcon, label: "Ubah nama" },
-  renumber: { icon: PencilSimpleIcon, label: "Ubah nomor" },
-  password: { icon: KeyIcon, label: "Atur kata sandi" },
-  activate: { icon: PowerIcon, label: "Aktifkan" },
-  deactivate: { icon: PowerIcon, label: "Nonaktifkan" },
-  delete: { icon: TrashSimpleIcon, label: "Hapus" },
-  confirm: { icon: CheckCircleIcon, label: "Konfirmasi" },
-  detail: { icon: EyeIcon, label: "Detail" },
-  checkIn: { icon: SignInIcon, label: "Check-in" },
-  cancel: { icon: XCircleIcon, label: "Batalkan reservasi" },
-  table: { icon: SquaresFourIcon, label: "Lihat meja" },
-  receipt: { icon: ReceiptIcon, label: "Lihat struk" },
+  edit: { label: "Edit" },
+  access: { label: "Akses" },
+  rename: { label: "Ubah nama" },
+  renumber: { label: "Ubah nomor" },
+  password: { label: "Atur kata sandi" },
+  activate: { label: "Aktifkan" },
+  deactivate: { label: "Nonaktifkan" },
+  delete: { label: "Hapus" },
+  confirm: { label: "Konfirmasi" },
+  detail: { label: "Detail" },
+  checkIn: { label: "Check-in" },
+  cancel: { label: "Batalkan reservasi" },
+  table: { label: "Lihat meja" },
+  receipt: { label: "Lihat struk" },
 };
 
 type ActionProps = { action: keyof typeof actions } & (
@@ -30,8 +29,9 @@ type ActionProps = { action: keyof typeof actions } & (
 
 export function TableAction({ action, ...props }: ActionProps) {
   const { t } = useLocale();
-  const { icon: Icon, label } = actions[action];
-  const shared = { className: "table-action", "data-action": action, title: t(label), "aria-label": t(label), children: <Icon size={18} weight="fill" aria-hidden="true" /> };
+  const { label } = actions[action];
+  const text = t(label);
+  const shared = { className: "table-action", "data-action": action, title: text, "aria-label": text, children: text };
   if (props.href !== undefined) return <Link {...props} {...shared} />;
   return <Button type="button" {...props} {...shared} />;
 }
