@@ -18,6 +18,7 @@ export async function GET(request: Request) {
         "/admin/menus",
         "/admin/tables",
         "/admin/staff",
+        "/admin/access",
         "/admin/attendance",
         "/admin/logs",
         ...MENU_DEFINITIONS.filter((menu) => menu.panel === "STAFF" && menu.key !== "/pos/attendance").map((menu) => menu.key),

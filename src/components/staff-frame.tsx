@@ -17,6 +17,7 @@ import {
   SignOutIcon,
   ClockCounterClockwiseIcon,
   ClockIcon,
+  ShieldCheckIcon,
   TrayIcon,
 } from "@phosphor-icons/react";
 import { StaffShell } from "@/components/app-shells";
@@ -57,7 +58,8 @@ const ADMIN_GROUPS: NavGroup[] = [
   {
     label: "Manajemen Pengguna",
     links: [
-      { href: "/admin/staff", label: "Pengguna & Akses", icon: <UsersIcon size={19} weight="fill" /> },
+      { href: "/admin/staff", label: "Data Pengguna", icon: <UsersIcon size={19} weight="fill" /> },
+      { href: "/admin/access", label: "Akses Menu", icon: <ShieldCheckIcon size={19} weight="fill" /> },
     ],
   },
   {
@@ -95,7 +97,6 @@ const STAFF_MANAGEMENT_LINKS: NavLink[] = [
 
 function resolveMenuKey(pathname: string): string {
   if (pathname === "/admin") return "/admin/reports";
-  if (pathname === "/admin/access") return "/admin/staff";
   if (pathname === "/pos" || pathname.startsWith("/pos/tables") || pathname.startsWith("/pos/payments")) return "/pos";
   if (pathname.startsWith("/pos/reservations")) return "/pos/reservations";
   if (pathname.startsWith("/pos/transactions")) return "/pos/transactions";
@@ -114,7 +115,7 @@ export function StaffFrame({
   const pathname = usePathname();
   const router = useRouter();
   const menuKey = resolveMenuKey(pathname);
-  const showDetails = menuKey !== "/admin/staff";
+  const showDetails = menuKey !== "/admin/staff" && menuKey !== "/admin/access";
   const loginPath = "/login";
   const [result, setResult] = useState<{
     pathname: string;

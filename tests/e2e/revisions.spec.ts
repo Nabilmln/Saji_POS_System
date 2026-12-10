@@ -86,10 +86,10 @@ test("owner sees cashier email, resets credentials, and deletes access with two 
     expect((await call(page.request, `/admin/staff/${ownerId}`, "DELETE")).status()).toBe(409);
     expect((await call(page.request, `/admin/staff/${ownerId}/password`, "POST", { password: newPassword })).status()).toBe(409);
     await expect(page.getByRole("row").filter({ hasText: "Test Admin" }).getByRole("button", { name: "Hapus", exact: true })).toHaveCount(0);
-    await row.getByRole("button", { name: "Atur kata sandi", exact: true }).click();
+    await row.getByRole("button", { name: "Edit", exact: true }).click();
     await page.getByLabel("Kata sandi baru", { exact: true }).fill(newPassword);
-    await page.getByRole("button", { name: "Simpan kata sandi", exact: true }).click();
-    await expect(page.locator(".toast[role=status]")).toContainText("Kata sandi pengguna diperbarui");
+    await page.getByRole("button", { name: "Simpan pengguna", exact: true }).click();
+    await expect(page.locator(".toast[role=status]")).toContainText("Profil dan kata sandi pengguna diperbarui");
     await expect(page.locator(".credential-preview input[readonly]").last()).toHaveValue(newPassword);
     expect((await call(cashier.request, "/staff/me")).status()).toBe(401);
     expect((await cashier.request.post("/api/auth/sign-in/email", { data: { email, password }, headers: { Origin: "http://localhost:3100" } })).status()).toBe(401);

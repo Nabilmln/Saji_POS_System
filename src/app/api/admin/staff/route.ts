@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { asc, isNull } from "drizzle-orm";
+import { and, asc, eq, ilike, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { db } from "@/db";
@@ -13,6 +13,9 @@ import { cashierAccountSchema } from "@/lib/admin/staff-contracts";
 const querySchema = z.strictObject({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(LIST_PAGE_SIZE).default(LIST_PAGE_SIZE),
+  search: z.string().trim().max(120).optional(),
+  role: z.enum(["ADMIN", "MANAGER", "CASHIER", "STAFF"]).optional(),
+  status: z.enum(["ACTIVE", "REVOKED"]).optional(),
 });
 
 function staffData(profile: typeof staffProfiles.$inferSelect, email: string | null) {
@@ -34,9 +37,22 @@ export async function GET(request: Request) {
   if (admin instanceof Response) return admin;
   const parsed = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) return apiValidationError(parsed.error);
-  const { page, pageSize } = parsed.data;
+  const { page, pageSize, search, role, status } = parsed.data;
+  const conditions = [isNull(staffProfiles.deletedAt)];
+  if (role) conditions.push(eq(staffProfiles.role, role));
+  if (status) conditions.push(eq(staffProfiles.isActive, status === "ACTIVE"));
+  if (search) {
+    const escaped = search.replace(/[%_\\]/g, "\\$&");
+    const pattern = `%${escaped}%`;
+    const searchClause = or(
+      ilike(staffProfiles.displayName, pattern),
+      ilike(staffProfiles.email, pattern),
+      ilike(staffProfiles.phone, pattern),
+    );
+    if (searchClause) conditions.push(searchClause);
+  }
   const rows = await db.select().from(staffProfiles)
-    .where(isNull(staffProfiles.deletedAt))
+    .where(and(...conditions))
     .orderBy(asc(staffProfiles.createdAt), asc(staffProfiles.userId))
     .limit(pageSize + 1).offset((page - 1) * pageSize);
   if (!rows.length) return apiPage([], page, pageSize);

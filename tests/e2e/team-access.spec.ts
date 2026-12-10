@@ -10,7 +10,6 @@ test("owner can promote a server to cashier while the serving role stays out of 
     email, password, displayName, role: "STAFF", phone: "08123456789", address: "Jalan Saji 12",
   });
   expect(created.status()).toBe(201);
-  expect((await call(page.request, "/admin/menu-access", "PATCH", { role: "STAFF", menuKey: "/pos", enabled: true })).status()).toBe(403);
   const { userId } = (await created.json()).data;
   data.staffIds.push(userId);
   const clientRequestKey = randomUUID();
@@ -50,8 +49,7 @@ test("owner can promote a server to cashier while the serving role stays out of 
     await expect(employee).toContainText("08123456789");
     await expect(employee).toContainText("Jalan Saji 12");
     await employee.getByRole("button", { name: "Edit", exact: true }).click();
-    await page.getByRole("combobox", { name: "Peran", exact: true }).click();
-    await page.getByRole("option", { name: "Kasir", exact: true }).click();
+    await page.getByRole("group", { name: "Peran", exact: true }).getByText("Kasir", { exact: true }).click();
     await page.getByRole("button", { name: "Simpan pengguna", exact: true }).click();
     await expect(employee).toContainText("Kasir");
     expect((await call(staff.request, `/staff/table-sessions/${sessionId}/bill`)).status()).toBe(200);

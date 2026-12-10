@@ -1,4 +1,4 @@
-import { and, asc, ilike, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { roleMenuAccess, staffProfiles, userMenuAccess } from "@/db/schema";
@@ -12,6 +12,7 @@ const querySchema = z.strictObject({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(LIST_PAGE_SIZE).default(LIST_PAGE_SIZE),
   search: z.string().trim().max(254).default(""),
+  role: z.enum(["ADMIN", "MANAGER", "CASHIER", "STAFF"]).optional(),
 });
 
 export async function GET(request: Request) {
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
 
   const parsed = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) return apiValidationError(parsed.error);
-  const { page, pageSize, search } = parsed.data;
+  const { page, pageSize, search, role } = parsed.data;
   const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const people = await db.select({
     userId: staffProfiles.userId,
@@ -28,9 +29,14 @@ export async function GET(request: Request) {
     email: staffProfiles.email,
     phone: staffProfiles.phone,
     role: staffProfiles.role,
-  }).from(staffProfiles).where(and(isNull(staffProfiles.deletedAt), search ? or(
-    ilike(staffProfiles.displayName, pattern), ilike(staffProfiles.email, pattern), ilike(staffProfiles.phone, pattern),
-  ) : undefined))
+    isActive: staffProfiles.isActive,
+  }).from(staffProfiles).where(and(
+    isNull(staffProfiles.deletedAt),
+    role ? eq(staffProfiles.role, role) : undefined,
+    search ? or(
+      ilike(staffProfiles.displayName, pattern), ilike(staffProfiles.email, pattern), ilike(staffProfiles.phone, pattern),
+    ) : undefined,
+  ))
     .orderBy(asc(staffProfiles.displayName), asc(staffProfiles.userId))
     .limit(pageSize + 1).offset((page - 1) * pageSize);
 

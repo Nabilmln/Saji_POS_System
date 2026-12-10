@@ -30,19 +30,20 @@ export const MENU_DEFINITIONS: MenuDefinition[] = [
   { key: "/admin/attendance", label: "Absensi Karyawan", panel: "ADMIN", defaultRoles: ["MANAGER"] },
 ];
 
-export function isMenuLocked(menuKey: string, role: ToggleableRole): boolean {
-  return (role === "CASHIER" && menuKey === "/pos") ||
-    (role !== "CASHIER" && menuKey === "/pos/attendance");
+export function isMenuLocked(_menuKey: string, _role: ToggleableRole): boolean {
+  void _menuKey;
+  void _role;
+  return false;
 }
 
-export function canAssignMenu(menu: MenuDefinition, role: ToggleableRole): boolean {
-  if (role === "STAFF") return menu.key === "/pos/serving" || menu.key === "/pos/attendance";
-  return menu.panel === "STAFF" || role === "MANAGER";
+export function canAssignMenu(_menu: MenuDefinition, _role: ToggleableRole): boolean {
+  void _menu;
+  void _role;
+  return true;
 }
 
 export function isMenuEnabled(menu: MenuDefinition, role: ToggleableRole, roleOverride?: boolean, userOverride?: boolean): boolean {
-  return canAssignMenu(menu, role) && (isMenuLocked(menu.key, role) ||
-    (userOverride ?? roleOverride ?? menu.defaultRoles.includes(role)));
+  return userOverride ?? roleOverride ?? menu.defaultRoles.includes(role);
 }
 
 export function workspaceHome(role: StaffRole, enabledMenus: string[] = []): string {

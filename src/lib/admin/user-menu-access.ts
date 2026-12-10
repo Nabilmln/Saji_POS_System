@@ -6,6 +6,7 @@ export type MenuAccessPerson = {
   email: string | null;
   phone: string | null;
   role: StaffRole;
+  isActive: boolean;
   menus: UserMenuSettings["menus"];
 };
 
