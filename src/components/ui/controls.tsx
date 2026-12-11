@@ -72,7 +72,52 @@ export function EmptyState({ className = "empty-state", ...props }: HTMLAttribut
 
 export { LoadingState } from "./loading-state";
 
+function paginationItems(page: number, pageSize: number, hasNext: boolean, total?: number): Array<number | "ellipsis"> {
+  if (total !== undefined) {
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, index) => index + 1);
+    if (page <= 3) return [1, 2, 3, "ellipsis", totalPages];
+    if (page >= totalPages - 2) return [1, "ellipsis", totalPages - 2, totalPages - 1, totalPages];
+    return [1, "ellipsis", page - 1, page, page + 1, "ellipsis", totalPages];
+  }
+  const lastVisible = hasNext ? page + 1 : page;
+  if (lastVisible <= 4) {
+    const items: Array<number | "ellipsis"> = Array.from({ length: lastVisible }, (_, index) => index + 1);
+    if (hasNext) items.push("ellipsis");
+    return items;
+  }
+  const items: Array<number | "ellipsis"> = [1, "ellipsis", page - 1, page];
+  if (hasNext) items.push(page + 1, "ellipsis");
+  return items;
+}
+
 export function Pagination({ page, pageSize, hasNext, onChange, disabled, total, label = "Navigasi halaman" }: { page: number; pageSize: number; onPageSizeChange?: (size: number) => void; hasNext: boolean; onChange: (page: number) => void; disabled?: boolean; total?: number; label?: string }) {
   const { t } = useLocale();
-  return <nav className="pagination-panel" aria-label={t(label)}><Button type="button" className="secondary-button pagination-prev" disabled={page === 1 || disabled} onClick={() => onChange(page - 1)}>{t("Kembali")}</Button><div className="pagination-center"><div><span>{t("Halaman")}{" "}{page}{total !== undefined && ` / ${Math.max(1, Math.ceil(total / pageSize))}`}</span><small>{t("{0} data per halaman", { "0": pageSize })}</small></div></div><Button type="button" className="secondary-button pagination-next" disabled={!hasNext || disabled} onClick={() => onChange(page + 1)}>{t("Berikutnya")}</Button></nav>;
+  const items = paginationItems(page, pageSize, hasNext, total);
+  return (
+    <nav className="pagination-panel" aria-label={t(label)}>
+      <Button type="button" className="secondary-button pagination-prev" disabled={page === 1 || disabled} onClick={() => onChange(page - 1)}>
+        {t("Kembali")}
+      </Button>
+      <div className="pagination-pages">
+        {items.map((item, index) => item === "ellipsis" ? (
+          <span key={`ellipsis-${index}`} className="pagination-ellipsis" aria-hidden="true">…</span>
+        ) : (
+          <Button
+            key={item}
+            type="button"
+            className={item === page ? "primary-button pagination-page is-current" : "secondary-button pagination-page"}
+            aria-current={item === page ? "page" : undefined}
+            disabled={disabled}
+            onClick={() => { if (item !== page) onChange(item); }}
+          >
+            {item}
+          </Button>
+        ))}
+      </div>
+      <Button type="button" className="secondary-button pagination-next" disabled={!hasNext || disabled} onClick={() => onChange(page + 1)}>
+        {t("Berikutnya")}
+      </Button>
+    </nav>
+  );
 }

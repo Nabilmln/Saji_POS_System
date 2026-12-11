@@ -6,21 +6,9 @@ test("the owner uses one full-width workspace for users and menu access", async 
   await page.goto("/admin/staff");
   await expect(page.getByRole("tablist")).toHaveCount(0);
   await expect(page.getByRole("table", { name: "Daftar pengguna" })).toBeVisible();
+  await expect(page.getByLabel("Ringkasan pengguna")).toBeVisible();
   await expect(page.locator(".workspace-detail")).toHaveCount(0);
   await expect(page.locator(".staff-sidebar a[href='/admin/access']")).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Akses Peran", exact: true }).click();
-  const roleDialog = page.getByRole("dialog", { name: "Akses Bawaan Peran" });
-  await expect(roleDialog).toBeVisible();
-  await expect(roleDialog.getByRole("switch", { name: "Penyajian (Kasir)", exact: true })).toBeVisible();
-  await roleDialog.getByRole("button", { name: "Tutup", exact: true }).click();
-  await expect(roleDialog).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Data Absensi", exact: true }).click();
-  const attendanceDialog = page.getByRole("dialog", { name: "Ringkasan absensi bulanan" });
-  await expect(attendanceDialog).toBeVisible();
-  await attendanceDialog.getByRole("button", { name: "Tutup", exact: true }).click();
-  await expect(attendanceDialog).toHaveCount(0);
 
   await page.getByRole("button", { name: "Tambah Pengguna" }).click();
   const editor = page.getByRole("dialog", { name: "Pengguna baru" });

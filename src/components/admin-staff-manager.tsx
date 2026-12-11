@@ -11,10 +11,17 @@ import { PasswordInput, Pagination, Panel, Button, Alert, Input, LoadingState, S
 import { DataTable, TableAction, TableActions } from "@/components/ui/data-table";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { AdminMenuAccess } from "@/components/admin-menu-access";
 import { IndividualMenuAccess, type SelectedAccessUser } from "@/components/individual-menu-access";
 import { StaffAttendanceModal } from "@/components/staff-attendance-modal";
 import { ROLE_LABELS, TEAM_ROLES, type StaffRole, type ToggleableRole } from "@/lib/rbac";
+
+type StaffSummary = {
+  staff: number;
+  manager: number;
+  cashier: number;
+  active: number;
+  inactive: number;
+};
 
 type Staff = {
   userId: string;
@@ -37,12 +44,12 @@ function employmentLabel(status: Staff["employmentStatus"]) {
 export function StaffManager() {
   const { t, locale } = useLocale();
   const [staff, setStaff] = useState<Staff[]>([]);
+  const [summary, setSummary] = useState<StaffSummary | null>(null);
   const { page, setPage, pageSize, setPageSize } = usePagination();
   const [hasNext, setHasNext] = useState(false);
   const [editing, setEditing] = useState<Staff | "new" | null>(null);
   const [accessUser, setAccessUser] = useState<SelectedAccessUser | null>(null);
   const [attendanceUserId, setAttendanceUserId] = useState<string | null>(null);
-  const [showRoleAccess, setShowRoleAccess] = useState(false);
   const [passwordEditing, setPasswordEditing] = useState(false);
   const [deleting, setDeleting] = useState<Staff | null>(null);
   const [name, setName] = useState("");
@@ -83,9 +90,13 @@ export function StaffManager() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await adminPage<Staff>(`/api/admin/staff?page=${page}&pageSize=${pageSize}`);
+      const [result, summaryData] = await Promise.all([
+        adminPage<Staff>(`/api/admin/staff?page=${page}&pageSize=${pageSize}`),
+        adminApi<StaffSummary>("/api/admin/staff/summary"),
+      ]);
       setStaff(result.items);
       setHasNext(result.hasNext);
+      setSummary(summaryData);
       setError("");
     } catch {
       setError("Daftar pengguna belum dapat dimuat. Coba lagi.");
@@ -323,7 +334,6 @@ export function StaffManager() {
           </>
         ) : null}
       </dialog>}
-      {showRoleAccess && <AdminMenuAccess onClose={() => setShowRoleAccess(false)} />}
       {accessUser && (
         <IndividualMenuAccess
           user={accessUser}
@@ -342,23 +352,24 @@ export function StaffManager() {
           onClose={() => setAttendanceUserId(null)}
         />
       )}
+      {summary && (
+        <div className="staff-summary-grid" aria-label={t("Ringkasan pengguna")}>
+          <div className="staff-summary-card"><span>{t("Staf")}</span><strong>{summary.staff}</strong></div>
+          <div className="staff-summary-card"><span>{t("Manajer")}</span><strong>{summary.manager}</strong></div>
+          <div className="staff-summary-card"><span>{t("Kasir")}</span><strong>{summary.cashier}</strong></div>
+          <div className="staff-summary-card is-active"><span>{t("Aktif")}</span><strong>{summary.active}</strong></div>
+          <div className="staff-summary-card is-inactive"><span>{t("Nonaktif")}</span><strong>{summary.inactive}</strong></div>
+        </div>
+      )}
       <Panel className="admin-panel">
         <div className="admin-section-head">
           <div>
             <h2>{t("Daftar pengguna")}</h2>
             <p className="muted">{t("Kelola profil karyawan, kontak, dan peran akses.")}</p>
           </div>
-          <div className="admin-actions" style={{ marginTop: 0 }}>
-            <Button type="button" className="secondary-button" disabled={busy} onClick={() => setAttendanceUserId("")}>
-              {t("Data Absensi")}
-            </Button>
-            <Button type="button" className="secondary-button" disabled={busy} onClick={() => setShowRoleAccess((prev) => !prev)}>
-              {t(showRoleAccess ? "Tutup Akses Peran" : "Akses Peran")}
-            </Button>
-            <Button className="primary-button" disabled={busy} onClick={() => begin("new")}>
-              {t("Tambah Pengguna")}
-            </Button>
-          </div>
+          <Button className="primary-button" disabled={busy} onClick={() => begin("new")}>
+            {t("Tambah Pengguna")}
+          </Button>
         </div>
         {error && !editing && <Alert role="alert">{t(error)}</Alert>}
 
