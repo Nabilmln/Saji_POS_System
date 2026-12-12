@@ -356,24 +356,24 @@ export function StaffManager() {
       {summary && (
         <div className="staff-summary-grid" aria-label={t("Ringkasan pengguna")}>
           <div className="staff-summary-card">
-            <div className="staff-summary-head"><UsersIcon size={16} weight="fill" className="staff-summary-icon" aria-hidden="true" /><span>{t("Staf")}</span></div>
-            <strong>{summary.staff}</strong>
+            <UsersIcon size={22} weight="fill" className="staff-summary-icon" aria-hidden="true" />
+            <div className="staff-summary-copy"><span>{t("Staf")}</span><strong>{summary.staff}</strong></div>
           </div>
           <div className="staff-summary-card">
-            <div className="staff-summary-head"><BriefcaseIcon size={16} weight="fill" className="staff-summary-icon" aria-hidden="true" /><span>{t("Manajer")}</span></div>
-            <strong>{summary.manager}</strong>
+            <BriefcaseIcon size={22} weight="fill" className="staff-summary-icon" aria-hidden="true" />
+            <div className="staff-summary-copy"><span>{t("Manajer")}</span><strong>{summary.manager}</strong></div>
           </div>
           <div className="staff-summary-card">
-            <div className="staff-summary-head"><ReceiptIcon size={16} weight="fill" className="staff-summary-icon" aria-hidden="true" /><span>{t("Kasir")}</span></div>
-            <strong>{summary.cashier}</strong>
+            <ReceiptIcon size={22} weight="fill" className="staff-summary-icon" aria-hidden="true" />
+            <div className="staff-summary-copy"><span>{t("Kasir")}</span><strong>{summary.cashier}</strong></div>
           </div>
           <div className="staff-summary-card is-active">
-            <div className="staff-summary-head"><CheckCircleIcon size={16} weight="fill" className="staff-summary-icon" aria-hidden="true" /><span>{t("Aktif")}</span></div>
-            <strong>{summary.active}</strong>
+            <CheckCircleIcon size={22} weight="fill" className="staff-summary-icon" aria-hidden="true" />
+            <div className="staff-summary-copy"><span>{t("Aktif")}</span><strong>{summary.active}</strong></div>
           </div>
           <div className="staff-summary-card is-inactive">
-            <div className="staff-summary-head"><XCircleIcon size={16} weight="fill" className="staff-summary-icon" aria-hidden="true" /><span>{t("Nonaktif")}</span></div>
-            <strong>{summary.inactive}</strong>
+            <XCircleIcon size={22} weight="fill" className="staff-summary-icon" aria-hidden="true" />
+            <div className="staff-summary-copy"><span>{t("Nonaktif")}</span><strong>{summary.inactive}</strong></div>
           </div>
         </div>
       )}
