@@ -13,6 +13,7 @@ import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { AdminMenuAccess } from "@/components/admin-menu-access";
 import { IndividualMenuAccess, type SelectedAccessUser } from "@/components/individual-menu-access";
+import { StaffAttendanceModal } from "@/components/staff-attendance-modal";
 import { ROLE_LABELS, TEAM_ROLES, type StaffRole, type ToggleableRole } from "@/lib/rbac";
 
 type Staff = {
@@ -40,6 +41,7 @@ export function StaffManager() {
   const [hasNext, setHasNext] = useState(false);
   const [editing, setEditing] = useState<Staff | "new" | null>(null);
   const [accessUser, setAccessUser] = useState<SelectedAccessUser | null>(null);
+  const [attendanceUserId, setAttendanceUserId] = useState<string | null>(null);
   const [showRoleAccess, setShowRoleAccess] = useState(false);
   const [passwordEditing, setPasswordEditing] = useState(false);
   const [deleting, setDeleting] = useState<Staff | null>(null);
@@ -334,6 +336,12 @@ export function StaffManager() {
           onClose={() => { setAccessUser(null); setCredentials(null); }}
         />
       )}
+      {attendanceUserId !== null && (
+        <StaffAttendanceModal
+          initialUserId={attendanceUserId}
+          onClose={() => setAttendanceUserId(null)}
+        />
+      )}
       <Panel className="admin-panel">
         <div className="admin-section-head">
           <div>
@@ -341,6 +349,9 @@ export function StaffManager() {
             <p className="muted">{t("Kelola profil karyawan, kontak, dan peran akses.")}</p>
           </div>
           <div className="admin-actions" style={{ marginTop: 0 }}>
+            <Button type="button" className="secondary-button" disabled={busy} onClick={() => setAttendanceUserId("")}>
+              {t("Data Absensi")}
+            </Button>
             <Button type="button" className="secondary-button" disabled={busy} onClick={() => setShowRoleAccess((prev) => !prev)}>
               {t(showRoleAccess ? "Tutup Akses Peran" : "Akses Peran")}
             </Button>
@@ -358,10 +369,11 @@ export function StaffManager() {
             className="staff-directory-table"
             revision={JSON.stringify(staff)}
             caption={t("Daftar pengguna")}
-            columns={[t("Nama"), t("Email"), t("Telepon"), t("Alamat"), t("Peran"), t("Status Karyawan"), t("Akses Sistem"), t("Dibuat"), t("Tindakan")]}
+            columns={[t("No."), t("Nama"), t("Email"), t("Telepon"), t("Alamat"), t("Peran"), t("Status Karyawan"), t("Akses Sistem"), t("Dibuat"), t("Tindakan")]}
           >
-            {staff.map((item) => (
+            {staff.map((item, index) => (
               <tr key={item.userId}>
+                <td>{(page - 1) * pageSize + index + 1}</td>
                 <th scope="row">{item.displayName}</th>
                 <td>{item.email ?? "—"}</td>
                 <td>{item.phone ?? "—"}</td>
@@ -382,6 +394,7 @@ export function StaffManager() {
                     {item.role !== "ADMIN" && (
                       <>
                         <TableAction action="access" disabled={busy} onClick={() => { setEditing(null); setCredentials(null); setAccessUser({ userId: item.userId, displayName: item.displayName, role: item.role as ToggleableRole, isActive: item.isActive }); }} />
+                        <TableAction action="attendance" disabled={busy} onClick={() => setAttendanceUserId(item.userId)} />
                         <TableAction action="password" disabled={busy} onClick={() => begin(item, true)} />
                         <TableAction action="delete" disabled={busy} onClick={() => setDeleting(item)} />
                       </>

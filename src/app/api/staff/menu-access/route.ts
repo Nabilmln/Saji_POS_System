@@ -20,7 +20,7 @@ export async function GET(request: Request) {
         "/admin/staff",
         "/admin/attendance",
         "/admin/logs",
-        ...MENU_DEFINITIONS.filter((menu) => menu.panel === "STAFF").map((menu) => menu.key),
+        ...MENU_DEFINITIONS.filter((menu) => menu.panel === "STAFF" && menu.key !== "/pos/attendance").map((menu) => menu.key),
       ],
     });
   }

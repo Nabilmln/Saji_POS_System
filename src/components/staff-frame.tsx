@@ -31,29 +31,32 @@ type WorkspaceAccess = { displayName: string; role: StaffRole; enabledMenus: str
 
 const ADMIN_GROUPS: NavGroup[] = [
   {
-    label: "Ringkasan",
+    label: "Manajemen Toko",
     links: [
       { href: "/admin/reports", label: "Dashboard", icon: <ChartLineUpIcon size={19} weight="fill" /> },
+      { href: "/admin/menus", label: "Menu & Kategori", icon: <ForkKnifeIcon size={19} weight="fill" /> },
+      { href: "/admin/tables", label: "Meja & QR", icon: <QrCodeIcon size={19} weight="fill" /> },
+      { href: "/pos", label: "Meja & Pesanan", icon: <SquaresFourIcon size={19} weight="fill" /> },
+      { href: "/pos/serving", label: "Penyajian", icon: <ForkKnifeIcon size={19} /> },
+      { href: "/pos/reservations", label: "Reservasi", icon: <CalendarBlankIcon size={19} weight="fill" /> },
     ],
   },
   {
-    label: "Layanan",
+    label: "Manajemen Keuangan",
     links: [
-      { href: "/admin/menus", label: "Menu & Kategori", icon: <ForkKnifeIcon size={19} weight="fill" /> },
       { href: "/admin/settings", label: "Diskon & Pajak", icon: <TagIcon size={19} weight="fill" /> },
+      { href: "/pos/transactions", label: "Riwayat Transaksi", icon: <ReceiptIcon size={19} weight="fill" /> },
     ],
   },
   {
     label: "Manajemen Pengguna",
     links: [
       { href: "/admin/staff", label: "Pengguna & Akses", icon: <UsersIcon size={19} weight="fill" /> },
-      { href: "/admin/attendance", label: "Absensi Karyawan", icon: <ClockIcon size={19} weight="fill" /> },
     ],
   },
   {
     label: "Manajemen Sistem",
     links: [
-      { href: "/admin/tables", label: "Meja & QR", icon: <QrCodeIcon size={19} weight="fill" /> },
       { href: "/admin/logs", label: "Log Aktivitas", icon: <ClockCounterClockwiseIcon size={19} weight="fill" /> },
     ],
   },
@@ -175,7 +178,7 @@ export function StaffFrame({
   const allowedSet = new Set(enabledMenus);
   const groups: NavGroup[] =
     actualRole === "ADMIN"
-      ? [...ADMIN_GROUPS, ...STAFF_BASE_GROUPS]
+      ? ADMIN_GROUPS
       : [
           ...STAFF_BASE_GROUPS.map((group) => ({
             ...group,

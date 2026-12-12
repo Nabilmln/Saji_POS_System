@@ -8,6 +8,7 @@ import { Button } from "./controls";
 const actions = {
   edit: { label: "Edit" },
   access: { label: "Akses" },
+  attendance: { label: "Absensi" },
   rename: { label: "Ubah nama" },
   renumber: { label: "Ubah nomor" },
   password: { label: "Atur kata sandi" },
