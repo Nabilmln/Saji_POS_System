@@ -3,10 +3,10 @@
 import { useLocale } from "@/components/locale-provider";
 import { useNotice } from "@/components/ui/notice";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { BriefcaseIcon, CheckCircleIcon, MagnifyingGlassIcon, ReceiptIcon, UsersIcon, XCircleIcon } from "@phosphor-icons/react";
+import { BriefcaseIcon, CheckCircleIcon, MagnifyingGlassIcon, ReceiptIcon, UsersIcon, XCircleIcon, XIcon } from "@phosphor-icons/react";
 import { adminApi, adminPage, AdminApiError, jsonRequest } from "@/lib/admin/client";
 import { usePagination } from "@/lib/use-pagination";
-import { PasswordInput, Pagination, Panel, Button, Alert, Input, LoadingState, Selection, Switch, Textarea } from "@/components/ui/controls";
+import { PasswordInput, Pagination, Panel, Button, Alert, Input, LoadingState, Selection, Textarea } from "@/components/ui/controls";
 import { DataTable, TableAction, TableActions } from "@/components/ui/data-table";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -64,7 +64,6 @@ export function StaffManager() {
   const [address, setAddress] = useState("");
   const [role, setRole] = useState<ToggleableRole>("STAFF");
   const [employmentStatus, setEmploymentStatus] = useState<"ACTIVE" | "ON_LEAVE" | "INACTIVE">("ACTIVE");
-  const [grantAccess, setGrantAccess] = useState(true);
   const [password, setPassword] = useState("");
   const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -143,7 +142,6 @@ export function StaffManager() {
     setAddress(item === "new" ? "" : item.address ?? "");
     setRole(item === "new" || item.role === "ADMIN" ? "STAFF" : item.role);
     setEmploymentStatus(item === "new" ? "ACTIVE" : item.employmentStatus);
-    setGrantAccess(item === "new" ? true : item.isActive);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -161,13 +159,13 @@ export function StaffManager() {
           editing === "new"
             ? {
                 email: email.trim(),
-                ...(grantAccess ? { password: nextPassword } : {}),
+                password: nextPassword,
                 displayName: name.trim(),
                 role,
                 phone: phone.trim() || null,
                 address: address.trim() || null,
-                employmentStatus,
-                isActive: grantAccess,
+                employmentStatus: "ACTIVE",
+                isActive: true,
               }
             : {
                 displayName: name.trim(),
@@ -183,14 +181,12 @@ export function StaffManager() {
         await adminApi(`/api/admin/staff/${editing.userId}/password`, jsonRequest("POST", { password: nextPassword }));
         setCredentials({ email: editing.email ?? email, password: nextPassword });
         passwordUpdated = true;
-      } else if (editing === "new" && grantAccess) {
+      } else if (editing === "new") {
         setCredentials({ email: email.trim(), password: nextPassword });
       }
       setNotice({
         text: editing === "new"
-          ? grantAccess
-            ? "Akun pengguna dibuat. Atur akses menu melalui halaman Akses Menu."
-            : "Akun pengguna dibuat tanpa akses login sistem."
+          ? "Akun pengguna dibuat. Atur akses menu melalui halaman Akses Menu."
           : passwordUpdated
             ? "Profil dan kata sandi pengguna diperbarui. Pengguna harus masuk kembali."
             : "Profil pengguna diperbarui.",
@@ -255,7 +251,9 @@ export function StaffManager() {
           <form className="admin-form" onSubmit={save}>
             <div className="admin-section-head">
               <h2 id="user-editor-title">{t(editing === "new" ? "Pengguna baru" : "Ubah profil pengguna")}</h2>
-              <Button className="text-button" type="button" onClick={closeEditor}>{t("Tutup")}</Button>
+              <Button className="icon-button modal-close-button" type="button" aria-label={t("Tutup")} title={t("Tutup")} onClick={closeEditor}>
+                <XIcon size={18} weight="bold" aria-hidden="true" />
+              </Button>
             </div>
             {error && <Alert role="alert">{t(error)}</Alert>}
             <fieldset className="admin-form-grid credential-grid" disabled={busy} aria-label={t("Detail pengguna")}>
@@ -333,17 +331,6 @@ export function StaffManager() {
                 </label>
               )}
               {editing === "new" && (
-                <div className="admin-form-wide user-editor-switch-field">
-                  <span className="user-editor-field-label">{t("Akses login sistem")}</span>
-                  <Switch
-                    label={t("Berikan akses login sistem")}
-                    checked={grantAccess}
-                    stateLabels={{ on: "Aktif", off: "Tanpa akses" }}
-                    onChange={setGrantAccess}
-                  />
-                </div>
-              )}
-              {editing === "new" && grantAccess && (
                 <label className="admin-form-wide">
                   {t("Kata sandi")}
                   <PasswordInput autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} />
@@ -359,7 +346,9 @@ export function StaffManager() {
           <>
             <div className="detail-heading">
               <h2 id="user-editor-title">{t("Kredensial pengguna")}</h2>
-              <Button className="text-button" onClick={closeEditor}>{t("Tutup")}</Button>
+              <Button className="icon-button modal-close-button" type="button" aria-label={t("Tutup")} title={t("Tutup")} onClick={closeEditor}>
+                <XIcon size={18} weight="bold" aria-hidden="true" />
+              </Button>
             </div>
             <div className="credential-preview">
               <label>{t("Email")}<Input readOnly value={credentials.email} /></label>

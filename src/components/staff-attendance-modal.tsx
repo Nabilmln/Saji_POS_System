@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { XIcon } from "@phosphor-icons/react";
 import { useLocale } from "@/components/locale-provider";
 import { ATTENDANCE_STATUS_LABELS } from "@/lib/admin/attendance";
 import { adminApi, jsonRequest } from "@/lib/admin/client";
@@ -136,8 +137,8 @@ export function StaffAttendanceModal({
               {t("Semua staf")}
             </Button>
           )}
-          <Button type="button" className="text-button" disabled={saving} onClick={onClose}>
-            {t("Tutup")}
+          <Button type="button" className="icon-button modal-close-button" aria-label={t("Tutup")} title={t("Tutup")} disabled={saving} onClick={onClose}>
+            <XIcon size={18} weight="bold" aria-hidden="true" />
           </Button>
         </div>
       </div>

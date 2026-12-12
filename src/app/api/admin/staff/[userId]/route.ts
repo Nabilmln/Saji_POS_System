@@ -34,11 +34,23 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
     if (profile.role === "ADMIN" && body.role) {
       return apiError(409, "OWNER_PROTECTED", "The exclusive owner role cannot be changed");
     }
+    const nextIsActive = profile.role !== "ADMIN" && body.employmentStatus === "INACTIVE"
+      ? false
+      : body.isActive;
     const [updated] = await tx.update(staffProfiles).set({
-      ...body, updatedAt: new Date(),
+      ...body,
+      ...(nextIsActive !== undefined ? { isActive: nextIsActive } : {}),
+      updatedAt: new Date(),
     }).where(eq(staffProfiles.userId, userId)).returning();
     if (updated.role !== profile.role) {
       await tx.delete(userMenuAccess).where(eq(userMenuAccess.userId, userId));
+    }
+    if (!updated.isActive || updated.employmentStatus === "INACTIVE") {
+      try {
+        await auth.admin.revokeUserSessions({ userId });
+      } catch {
+        // Guards also reject inactive/revoked profiles immediately even if session revocation fails.
+      }
     }
     await tx.insert(auditEvents).values({
       actorUserId: admin.userId, actorType: "STAFF", action: "STAFF_UPDATED",

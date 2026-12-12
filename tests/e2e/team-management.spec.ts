@@ -71,7 +71,7 @@ test("individual menu access changes the menu and API for only the selected acco
 
     await page.goto("/admin/access");
     const accessTable = page.getByRole("table", { name: "Matriks akses menu" });
-    const accessRow = accessTable.locator("tbody tr", { hasText: email });
+    const accessRow = accessTable.locator("tbody tr", { hasText: displayName });
     await expect(accessRow).toBeVisible();
 
     const serving = accessRow.getByRole("switch", { name: `Akses Penyajian untuk ${displayName}` });

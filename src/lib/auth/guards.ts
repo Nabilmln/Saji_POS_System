@@ -23,9 +23,17 @@ async function requireRole(request: Request, role: StaffRole | null): Promise<St
 
   const profile = await db.query.staffProfiles.findFirst({
     where: and(eq(staffProfiles.userId, userId), isNull(staffProfiles.deletedAt)),
-    columns: { userId: true, displayName: true, role: true, isActive: true },
+    columns: { userId: true, displayName: true, role: true, isActive: true, employmentStatus: true },
   });
-  return authorizeStaff(userId, profile as StaffIdentity | undefined, role);
+  const identity = profile
+    ? {
+        userId: profile.userId,
+        displayName: profile.displayName,
+        role: profile.role as StaffRole,
+        isActive: profile.isActive && profile.employmentStatus !== "INACTIVE",
+      }
+    : undefined;
+  return authorizeStaff(userId, identity, role);
 }
 
 export function requireAccount(request: Request) {

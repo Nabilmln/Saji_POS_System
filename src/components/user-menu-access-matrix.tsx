@@ -212,7 +212,6 @@ export function UserMenuAccessMatrix() {
                       <strong>{person.displayName}</strong>
                       <div className="access-user-meta">
                         <span className="admin-pill">{t(ROLE_LABELS[person.role])}</span>
-                        {person.email && <small className="muted">{person.email}</small>}
                       </div>
                     </div>
                   </th>
