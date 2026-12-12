@@ -5,8 +5,7 @@ import { test, expect, signIn, call } from "./fixtures";
 
 async function confirmDelete(page: Page, name: string) {
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "Tinjau penghapusan" })).toBeVisible();
-  await dialog.getByRole("button", { name: "Lanjutkan" }).click();
+  await expect(dialog.getByRole("heading", { name: "Konfirmasi penghapusan" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Hapus", exact: true })).toBeDisabled();
   await dialog.getByRole("textbox").fill("incorrect confirmation");
   await expect(dialog.getByRole("button", { name: "Hapus", exact: true })).toBeDisabled();

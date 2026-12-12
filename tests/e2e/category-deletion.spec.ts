@@ -33,7 +33,6 @@ test("categories with live and deleted menus can be removed, reused and reassign
     await expect(row).toBeVisible();
     await row.getByRole("button", { name: "Hapus", exact: true }).click();
     dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "Lanjutkan", exact: true }).click();
     await expect(dialog.getByRole("button", { name: "Hapus", exact: true })).toBeDisabled();
     await dialog.getByRole("textbox").fill(categoryName);
     await dialog.getByRole("button", { name: "Hapus", exact: true }).click();

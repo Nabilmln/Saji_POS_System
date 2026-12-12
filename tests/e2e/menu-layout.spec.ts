@@ -78,7 +78,6 @@ test("menu cards share icon controls and five-column layouts with an unboxed sea
   await expect(dish.getByRole("switch")).toBeChecked();
   await dish.getByRole("button", { name: "Hapus", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Lanjutkan", exact: true }).click();
   await dialog.getByRole("textbox").fill("Nasi Goreng");
   await dialog.getByRole("button", { name: "Hapus", exact: true }).click();
   await expect(dialog).toHaveCount(0);
