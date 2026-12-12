@@ -4,6 +4,7 @@ import { useLocale } from "@/components/locale-provider";
 import { useNotice, statusNotice } from "@/components/ui/notice";
 import { useConfirmation } from "@/components/ui/confirmation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { BriefcaseIcon, CheckCircleIcon, ReceiptIcon, UsersIcon, XCircleIcon } from "@phosphor-icons/react";
 import { adminApi, adminPage, AdminApiError, jsonRequest } from "@/lib/admin/client";
 import { usePagination } from "@/lib/use-pagination";
 import { formatDate } from "@/lib/time";
@@ -354,11 +355,26 @@ export function StaffManager() {
       )}
       {summary && (
         <div className="staff-summary-grid" aria-label={t("Ringkasan pengguna")}>
-          <div className="staff-summary-card"><span>{t("Staf")}</span><strong>{summary.staff}</strong></div>
-          <div className="staff-summary-card"><span>{t("Manajer")}</span><strong>{summary.manager}</strong></div>
-          <div className="staff-summary-card"><span>{t("Kasir")}</span><strong>{summary.cashier}</strong></div>
-          <div className="staff-summary-card is-active"><span>{t("Aktif")}</span><strong>{summary.active}</strong></div>
-          <div className="staff-summary-card is-inactive"><span>{t("Nonaktif")}</span><strong>{summary.inactive}</strong></div>
+          <div className="staff-summary-card">
+            <div className="staff-summary-head"><UsersIcon size={16} weight="fill" className="staff-summary-icon" aria-hidden="true" /><span>{t("Staf")}</span></div>
+            <strong>{summary.staff}</strong>
+          </div>
+          <div className="staff-summary-card">
+            <div className="staff-summary-head"><BriefcaseIcon size={16} weight="fill" className="staff-summary-icon" aria-hidden="true" /><span>{t("Manajer")}</span></div>
+            <strong>{summary.manager}</strong>
+          </div>
+          <div className="staff-summary-card">
+            <div className="staff-summary-head"><ReceiptIcon size={16} weight="fill" className="staff-summary-icon" aria-hidden="true" /><span>{t("Kasir")}</span></div>
+            <strong>{summary.cashier}</strong>
+          </div>
+          <div className="staff-summary-card is-active">
+            <div className="staff-summary-head"><CheckCircleIcon size={16} weight="fill" className="staff-summary-icon" aria-hidden="true" /><span>{t("Aktif")}</span></div>
+            <strong>{summary.active}</strong>
+          </div>
+          <div className="staff-summary-card is-inactive">
+            <div className="staff-summary-head"><XCircleIcon size={16} weight="fill" className="staff-summary-icon" aria-hidden="true" /><span>{t("Nonaktif")}</span></div>
+            <strong>{summary.inactive}</strong>
+          </div>
         </div>
       )}
       <Panel className="admin-panel">
