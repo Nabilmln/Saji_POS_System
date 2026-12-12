@@ -122,8 +122,9 @@ export function AdminAttendance() {
       {loadError && <Alert>{t("Daftar absensi karyawan belum dapat dimuat.")}</Alert>}
       {loading ? <LoadingState variant="table">{t("Memuat absensi…")}</LoadingState> :
         !loadError && (team.length ? <DataTable caption={t("Ringkasan absensi bulanan")}
-          revision={month} columns={[t("Nama"), t("Peran"), t("Jumlah masuk"), t("Jumlah keluar"), t("Hari tidak hadir"), t("Tindakan")]}>
-          {team.map((member) => <tr key={member.userId}>
+          revision={month} columns={[t("No."), t("Nama"), t("Peran"), t("Jumlah masuk"), t("Jumlah keluar"), t("Hari tidak hadir"), t("Tindakan")]}>
+          {team.map((member, index) => <tr key={member.userId}>
+            <td>{index + 1}</td>
             <th scope="row">{member.displayName}</th>
             <td>{t(ROLE_LABELS[member.role])}</td>
             <td>{number.format(member.clockIns)}</td>
@@ -141,8 +142,9 @@ export function AdminAttendance() {
         <Button type="button" className="text-button" onClick={() => selectMember("")}>{t("Tutup")}</Button>
       </div>
       {selected.records.length ? <DataTable caption={t("Riwayat absensi karyawan")} revision={JSON.stringify(selected.records)}
-        columns={[t("Tanggal"), t("Waktu Masuk"), t("Waktu Keluar"), t("Status"), t("Catatan")]}>
-        {selected.records.map((entry) => <tr key={entry.id}>
+        columns={[t("No."), t("Tanggal"), t("Waktu Masuk"), t("Waktu Keluar"), t("Status"), t("Catatan")]}>
+        {selected.records.map((entry, index) => <tr key={entry.id}>
+          <td>{index + 1}</td>
           <th scope="row"><time dateTime={entry.shiftDate}>{formatDate(entry.shiftDate, locale)}</time></th>
           <td>{entry.clockInAt ? <TableDateTime value={entry.clockInAt} locale={locale} /> : "—"}</td>
           <td>{entry.clockOutAt ? <TableDateTime value={entry.clockOutAt} locale={locale} /> : "—"}</td>

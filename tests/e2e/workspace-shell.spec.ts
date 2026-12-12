@@ -25,9 +25,10 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await expect(shell).not.toHaveClass(/sidebar-collapsed/);
   await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(232);
   expect(compactWidth - (await shell.locator(".staff-content").boundingBox())!.width).toBe(168);
-  await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Ringkasan", "Layanan", "Manajemen Pengguna", "Manajemen Sistem", "Pelayanan", "Riwayat & Absensi"]);
-  await expect(sidebar.getByRole("group", { name: "Manajemen Sistem", exact: true }).getByRole("link")).toHaveCount(2);
+  await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Manajemen Toko", "Manajemen Keuangan", "Manajemen Pengguna", "Manajemen Sistem"]);
+  await expect(sidebar.getByRole("group", { name: "Manajemen Toko", exact: true }).getByRole("link")).toHaveCount(6);
   await expect(sidebar.getByRole("group", { name: "Manajemen Pengguna", exact: true }).getByRole("link", { name: "Pengguna & Akses", exact: true })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Absensi Saya", exact: true })).toHaveCount(0);
   await expect(sidebar.locator(".staff-nav-links").first()).toHaveCSS("border-inline-start-width", "1px");
   expect(await originalQr!.evaluate((image) => image.isConnected)).toBe(true);
   await expect(card.getByRole("button", { name: "Lihat QR", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -37,7 +38,7 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await expect(shell).toHaveClass(/sidebar-collapsed/);
   await toolbar.getByRole("button", { name: "Bahasa Indonesia", exact: true }).focus();
   await page.keyboard.press("Tab");
-  await expect(sidebar.getByRole("button", { name: "Ringkasan", exact: true })).toBeFocused();
+  await expect(sidebar.getByRole("button", { name: "Manajemen Toko", exact: true })).toBeFocused();
   await expect(shell).not.toHaveClass(/sidebar-collapsed/);
   await page.mouse.move(700, 100);
   await expect(shell).not.toHaveClass(/sidebar-collapsed/);
@@ -47,7 +48,7 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.emulateMedia({ colorScheme: "dark" });
   await sidebar.hover();
-  await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Overview", "Service", "User management", "System management", "Service", "History & attendance"]);
+  await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Store management", "Finance management", "User management", "System management"]);
   await expect.poll(async () => sidebar.locator(".staff-nav-item > span").evaluateAll((labels) =>
     labels.every((label) => label.getBoundingClientRect().right <= label.parentElement!.getBoundingClientRect().right &&
       getComputedStyle(label).whiteSpace === "nowrap"))).toBe(true);
@@ -73,12 +74,12 @@ test("sidebar modules collapse independently and the account stays visible while
   await signIn(page, "admin");
   const sidebar = page.locator(".staff-sidebar");
   await sidebar.hover();
-  const systemGroup = sidebar.getByRole("button", { name: "Manajemen Sistem", exact: true });
-  await systemGroup.press("Enter");
-  await expect(systemGroup).toHaveAttribute("aria-expanded", "false");
+  const storeGroup = sidebar.getByRole("button", { name: "Manajemen Toko", exact: true });
+  await storeGroup.press("Enter");
+  await expect(storeGroup).toHaveAttribute("aria-expanded", "false");
   await expect(sidebar.getByRole("link", { name: "Meja & QR", exact: true })).toBeHidden();
-  await expect(sidebar.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
-  await systemGroup.press("Enter");
+  await expect(sidebar.getByRole("link", { name: "Log Aktivitas", exact: true })).toBeVisible();
+  await storeGroup.press("Enter");
   await expect(sidebar.getByRole("link", { name: "Meja & QR", exact: true })).toBeVisible();
 
   const account = sidebar.locator(".staff-account-block");
@@ -180,6 +181,6 @@ test("touch tablets keep an explicit navigation toggle", async ({ browser }) => 
     await expect(shell).toHaveClass(/sidebar-collapsed/);
     await shell.getByRole("button", { name: "Perluas navigasi", exact: true }).click();
     await expect(shell).not.toHaveClass(/sidebar-collapsed/);
-    await expect(shell.locator(".staff-nav-label")).toHaveText(["Ringkasan", "Layanan", "Manajemen Pengguna", "Manajemen Sistem", "Pelayanan", "Riwayat & Absensi"]);
+    await expect(shell.locator(".staff-nav-label")).toHaveText(["Manajemen Toko", "Manajemen Keuangan", "Manajemen Pengguna", "Manajemen Sistem"]);
   } finally { await context.close(); }
 });

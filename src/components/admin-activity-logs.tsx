@@ -69,10 +69,11 @@ export function AdminActivityLogs() {
           <DataTable
             revision={JSON.stringify(logs)}
             caption={t("Daftar log aktivitas")}
-            columns={[t("Waktu"), t("Aktor"), t("Aksi"), t("Entitas"), t("Detail")]}
+            columns={[t("No."), t("Waktu"), t("Aktor"), t("Aksi"), t("Entitas"), t("Detail")]}
           >
-            {logs.map((row) => (
+            {logs.map((row, index) => (
               <tr key={row.id}>
+                <td>{index + 1}</td>
                 <td className="date-cell">{formatDate(row.createdAt, locale)}</td>
                 <td>{row.actorName ?? row.actorType}</td>
                 <th scope="row"><code>{row.action}</code></th>

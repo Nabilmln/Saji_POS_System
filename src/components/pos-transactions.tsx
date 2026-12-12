@@ -74,9 +74,10 @@ export function PosTransactions({ initialReceiptId = "" }: { initialReceiptId?: 
         {!loaded ? (
           <LoadingState variant="table">{t("Memuat transaksi…")}</LoadingState>
         ) : rows.length ? (
-          <DataTable revision={JSON.stringify(rows)} caption={t("Daftar transaksi")} columns={[t("Transaksi"), t("Meja"), t("Waktu"), t("Total"), t("Metode"), t("Tindakan")]}>
-            {rows.map((row) => (
+          <DataTable revision={JSON.stringify(rows)} caption={t("Daftar transaksi")} columns={[t("No."), t("Transaksi"), t("Meja"), t("Waktu"), t("Total"), t("Metode"), t("Tindakan")]}>
+            {rows.map((row, index) => (
               <tr key={row.id}>
+                <td>{(page - 1) * pageSize + index + 1}</td>
                 <th scope="row">{row.id.slice(0, 8)}</th>
                 <td>{row.tableNumber}</td>
                 <td className="date-cell"><TableDateTime value={row.paidAt} locale={locale} /></td>

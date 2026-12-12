@@ -16,6 +16,12 @@ test("the owner uses one full-width workspace for users and menu access", async 
   await roleDialog.getByRole("button", { name: "Tutup", exact: true }).click();
   await expect(roleDialog).toHaveCount(0);
 
+  await page.getByRole("button", { name: "Data Absensi", exact: true }).click();
+  const attendanceDialog = page.getByRole("dialog", { name: "Ringkasan absensi bulanan" });
+  await expect(attendanceDialog).toBeVisible();
+  await attendanceDialog.getByRole("button", { name: "Tutup", exact: true }).click();
+  await expect(attendanceDialog).toHaveCount(0);
+
   await page.getByRole("button", { name: "Tambah Pengguna" }).click();
   const editor = page.getByRole("dialog", { name: "Pengguna baru" });
   await expect(editor).toBeVisible();
