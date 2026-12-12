@@ -139,6 +139,7 @@ export function UserMenuAccessMatrix() {
   }
 
   const columns = [
+    t("No."),
     t("Pengguna"),
     t("Akses Sistem"),
     ...MENU_DEFINITIONS.map((menu) => t(menu.label)),
@@ -201,10 +202,11 @@ export function UserMenuAccessMatrix() {
             caption={t("Matriks akses menu")}
             columns={columns}
           >
-            {people.map((person) => {
+            {people.map((person, index) => {
               const menuMap = new Map(person.menus.map((entry) => [entry.menuKey, entry]));
               return (
                 <tr key={person.userId}>
+                  <td>{(page - 1) * pageSize + index + 1}</td>
                   <th scope="row">
                     <div className="access-user-cell">
                       <strong>{person.displayName}</strong>
