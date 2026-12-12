@@ -26,10 +26,10 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(232);
   expect(compactWidth - (await shell.locator(".staff-content").boundingBox())!.width).toBe(168);
   await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Manajemen Toko", "Manajemen Keuangan", "Manajemen Pengguna", "Manajemen Sistem"]);
-  await expect(sidebar.getByRole("group", { name: "Manajemen Toko", exact: true }).getByRole("link")).toHaveCount(6);
+  await expect(sidebar.getByRole("group", { name: "Manajemen Toko", exact: true }).getByRole("link")).toHaveCount(5);
   await expect(sidebar.getByRole("group", { name: "Manajemen Pengguna", exact: true }).getByRole("link", { name: "Pengguna & Akses", exact: true })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Absensi Saya", exact: true })).toHaveCount(0);
-  await expect(sidebar.locator(".staff-nav-links").first()).toHaveCSS("border-inline-start-width", "1px");
+  await expect(sidebar.locator(".staff-nav-links").first()).toHaveCSS("border-inline-start-width", "0px");
   expect(await originalQr!.evaluate((image) => image.isConnected)).toBe(true);
   await expect(card.getByRole("button", { name: "Lihat QR", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -38,7 +38,7 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await expect(shell).toHaveClass(/sidebar-collapsed/);
   await toolbar.getByRole("button", { name: "Bahasa Indonesia", exact: true }).focus();
   await page.keyboard.press("Tab");
-  await expect(sidebar.getByRole("button", { name: "Manajemen Toko", exact: true })).toBeFocused();
+  await expect(sidebar.getByRole("link", { name: "Dashboard", exact: true })).toBeFocused();
   await expect(shell).not.toHaveClass(/sidebar-collapsed/);
   await page.mouse.move(700, 100);
   await expect(shell).not.toHaveClass(/sidebar-collapsed/);
@@ -48,7 +48,7 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.emulateMedia({ colorScheme: "dark" });
   await sidebar.hover();
-  await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Store management", "Finance management", "User management", "System management"]);
+  await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Store Management", "Finance Management", "User Management", "System Management"]);
   await expect.poll(async () => sidebar.locator(".staff-nav-item > span").evaluateAll((labels) =>
     labels.every((label) => label.getBoundingClientRect().right <= label.parentElement!.getBoundingClientRect().right &&
       getComputedStyle(label).whiteSpace === "nowrap"))).toBe(true);

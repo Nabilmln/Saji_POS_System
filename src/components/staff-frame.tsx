@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ChartLineUpIcon,
   ForkKnifeIcon,
-  TagIcon,
+  PercentIcon,
   QrCodeIcon,
   UsersIcon,
   SquaresFourIcon,
@@ -17,6 +17,7 @@ import {
   SignOutIcon,
   ClockCounterClockwiseIcon,
   ClockIcon,
+  TrayIcon,
 } from "@phosphor-icons/react";
 import { StaffShell } from "@/components/app-shells";
 import { EntryHeader } from "@/components/ui/entry-header";
@@ -29,22 +30,27 @@ type NavLink = { href: string; label: string; icon: ReactNode };
 type NavGroup = { label: string; links: NavLink[] };
 type WorkspaceAccess = { displayName: string; role: StaffRole; enabledMenus: string[]; home: string };
 
+const ADMIN_DASHBOARD_LINK: NavLink = {
+  href: "/admin/reports",
+  label: "Dashboard",
+  icon: <ChartLineUpIcon size={19} weight="fill" />,
+};
+
 const ADMIN_GROUPS: NavGroup[] = [
   {
     label: "Manajemen Toko",
     links: [
-      { href: "/admin/reports", label: "Dashboard", icon: <ChartLineUpIcon size={19} weight="fill" /> },
       { href: "/admin/menus", label: "Menu & Kategori", icon: <ForkKnifeIcon size={19} weight="fill" /> },
       { href: "/admin/tables", label: "Meja & QR", icon: <QrCodeIcon size={19} weight="fill" /> },
       { href: "/pos", label: "Meja & Pesanan", icon: <SquaresFourIcon size={19} weight="fill" /> },
-      { href: "/pos/serving", label: "Penyajian", icon: <ForkKnifeIcon size={19} /> },
+      { href: "/pos/serving", label: "Penyajian", icon: <TrayIcon size={19} weight="fill" /> },
       { href: "/pos/reservations", label: "Reservasi", icon: <CalendarBlankIcon size={19} weight="fill" /> },
     ],
   },
   {
     label: "Manajemen Keuangan",
     links: [
-      { href: "/admin/settings", label: "Diskon & Pajak", icon: <TagIcon size={19} weight="fill" /> },
+      { href: "/admin/settings", label: "Diskon & Pajak", icon: <PercentIcon size={19} weight="fill" /> },
       { href: "/pos/transactions", label: "Riwayat Transaksi", icon: <ReceiptIcon size={19} weight="fill" /> },
     ],
   },
@@ -190,36 +196,52 @@ export function StaffFrame({
           },
         ].filter((group) => group.links.length > 0);
 
-  const links = groups.flatMap((group) => group.links);
+  const links = [...(actualRole === "ADMIN" ? [ADMIN_DASHBOARD_LINK] : []), ...groups.flatMap((group) => group.links)];
   const current = links.find((link) => link.href === menuKey);
   const roleCaption = actualRole === "ADMIN" ? "Pemilik eksklusif" : ROLE_LABELS[actualRole];
 
-  const navigation = groups.map((group, index) => {
-    const id = `navigation-${actualRole}-${index}`;
-    const open = !closedGroups.includes(group.label);
-    return (
-        <div className="staff-nav-group" role="group" aria-labelledby={id} key={group.label}>
-          <button type="button" className="staff-nav-label" id={id} aria-expanded={open} aria-controls={`${id}-links`}
-            title={t(group.label)} onClick={() => setClosedGroups((previous) => open ? [...previous, group.label] : previous.filter((label) => label !== group.label))}>
-            <CaretDownIcon size={14} aria-hidden="true" />
-            <span>{t(group.label)}</span>
-          </button>
-          <div className="staff-nav-links" id={`${id}-links`} hidden={!open}>{group.links.map((link) => (
-            <Link
-              className={`staff-nav-item ${current?.href === link.href ? "active" : ""}`}
-              href={link.href}
-              key={link.href}
-              aria-label={t(link.label)}
-              title={t(link.label)}
-              aria-current={current?.href === link.href ? "page" : undefined}
-            >
-              {link.icon}
-              <span>{t(link.label)}</span>
-            </Link>
-          ))}</div>
-        </div>
-    );
-  });
+  const navigation = (
+    <>
+      {actualRole === "ADMIN" && (
+        <Link
+          className={`staff-nav-item ${current?.href === ADMIN_DASHBOARD_LINK.href ? "active" : ""}`}
+          href={ADMIN_DASHBOARD_LINK.href}
+          aria-label={t(ADMIN_DASHBOARD_LINK.label)}
+          title={t(ADMIN_DASHBOARD_LINK.label)}
+          aria-current={current?.href === ADMIN_DASHBOARD_LINK.href ? "page" : undefined}
+        >
+          {ADMIN_DASHBOARD_LINK.icon}
+          <span>{t(ADMIN_DASHBOARD_LINK.label)}</span>
+        </Link>
+      )}
+      {groups.map((group, index) => {
+        const id = `navigation-${actualRole}-${index}`;
+        const open = !closedGroups.includes(group.label);
+        return (
+          <div className="staff-nav-group" role="group" aria-labelledby={id} key={group.label}>
+            <button type="button" className="staff-nav-label" id={id} aria-expanded={open} aria-controls={`${id}-links`}
+              title={t(group.label)} onClick={() => setClosedGroups((previous) => open ? [...previous, group.label] : previous.filter((label) => label !== group.label))}>
+              <span>{t(group.label)}</span>
+              <CaretDownIcon size={14} aria-hidden="true" />
+            </button>
+            <div className="staff-nav-links" id={`${id}-links`} hidden={!open}>{group.links.map((link) => (
+              <Link
+                className={`staff-nav-item ${current?.href === link.href ? "active" : ""}`}
+                href={link.href}
+                key={link.href}
+                aria-label={t(link.label)}
+                title={t(link.label)}
+                aria-current={current?.href === link.href ? "page" : undefined}
+              >
+                {link.icon}
+                <span>{t(link.label)}</span>
+              </Link>
+            ))}</div>
+          </div>
+        );
+      })}
+    </>
+  );
 
   const accountCard = (
     <footer className="staff-sidebar-footer">
