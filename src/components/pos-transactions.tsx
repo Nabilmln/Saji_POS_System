@@ -1,10 +1,9 @@
 "use client";
 
 import { DatePicker } from "@/components/ui/date-picker";
-
 import { useLocale } from "@/components/locale-provider";
-
 import { useCallback, useState } from "react";
+import { CoffeeIcon, ForkKnifeIcon, ReceiptIcon, XIcon } from "@phosphor-icons/react";
 import { DetailPane, HeaderAction } from "@/components/app-shells";
 import { SyncStatus } from "@/components/ui/sync-status";
 import { usePolling } from "@/lib/use-polling";
@@ -12,17 +11,32 @@ import { ReceiptPreview } from "@/components/pos-receipt";
 import { Pagination, Panel, Button, Alert, LoadingState } from "@/components/ui/controls";
 import { DataTable, TableDateTime, TableAction, TableActions } from "@/components/ui/data-table";
 import { usePagination } from "@/lib/use-pagination";
-import { adminPage, AdminApiError } from "@/lib/admin/client";
+import { adminApi, adminPage, AdminApiError } from "@/lib/admin/client";
 
+type Transaction = {
+  id: string;
+  tableNumber: string;
+  method: "CASH";
+  grandTotalIdr: string;
+  cashReceivedIdr: string;
+  changeIdr: string;
+  paidAt: string;
+};
 
-type Transaction = { id: string; tableNumber: string; method: "CASH"; grandTotalIdr: string; cashReceivedIdr: string; changeIdr: string; paidAt: string };
-
+type TransactionSummary = {
+  totalSalesIdr: string;
+  transactionCount: number;
+  foodQty: number;
+  beverageQty: number;
+  totalQty: number;
+};
 
 export function PosTransactions({ initialReceiptId = "" }: { initialReceiptId?: string }) {
   const { t, money, locale } = useLocale();
   const [hasNext, setHasNext] = useState(false);
   const [receiptId, setReceiptId] = useState(initialReceiptId);
   const [rows, setRows] = useState<Transaction[]>([]);
+  const [summary, setSummary] = useState<TransactionSummary | null>(null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const { page, setPage, pageSize, setPageSize } = usePagination();
@@ -30,23 +44,95 @@ export function PosTransactions({ initialReceiptId = "" }: { initialReceiptId?: 
   const [error, setError] = useState("");
   const [syncedAt, setSyncedAt] = useState<Date | null>(null);
   const [syncFailed, setSyncFailed] = useState(false);
+  const number = new Intl.NumberFormat(locale === "id" ? "id-ID" : "en-US");
+
   const refresh = useCallback(async () => {
-    if (from && to && from > to) { setRows([]); setError("Tanggal awal tidak boleh melewati tanggal akhir."); setLoaded(true); return; }
-    if (from && to && Date.parse(to) - Date.parse(from) > 366 * 86_400_000) { setRows([]); setError("Pilih rentang tanggal yang valid, maksimal 366 hari."); setLoaded(true); return; }
-    const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
-    if (from) query.set("from", from);
-    if (to) query.set("to", to);
-    try { const result = await adminPage<Transaction>(`/api/staff/payments?${query}`); setRows(result.items); setHasNext(result.hasNext); setError(""); setSyncedAt(new Date()); setSyncFailed(false); }
-    catch (cause) { setRows([]); setError(cause instanceof AdminApiError && cause.code === "VALIDATION_ERROR" ? "Pilih rentang tanggal yang valid, maksimal 366 hari." : "Riwayat transaksi belum dapat dimuat. Periksa koneksi lalu coba lagi."); setSyncFailed(true); }
-    finally { setLoaded(true); }
+    if (from && to && from > to) {
+      setRows([]);
+      setSummary(null);
+      setError("Tanggal awal tidak boleh melewati tanggal akhir.");
+      setLoaded(true);
+      return;
+    }
+    if (from && to && Date.parse(to) - Date.parse(from) > 366 * 86_400_000) {
+      setRows([]);
+      setSummary(null);
+      setError("Pilih rentang tanggal yang valid, maksimal 366 hari.");
+      setLoaded(true);
+      return;
+    }
+    const pageQuery = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    const summaryQuery = new URLSearchParams();
+    if (from) {
+      pageQuery.set("from", from);
+      summaryQuery.set("from", from);
+    }
+    if (to) {
+      pageQuery.set("to", to);
+      summaryQuery.set("to", to);
+    }
+    const summaryPath = summaryQuery.size ? `/api/staff/payments/summary?${summaryQuery}` : "/api/staff/payments/summary";
+    try {
+      const [result, summaryData] = await Promise.all([
+        adminPage<Transaction>(`/api/staff/payments?${pageQuery}`),
+        adminApi<TransactionSummary>(summaryPath),
+      ]);
+      setRows(result.items);
+      setHasNext(result.hasNext);
+      setSummary(summaryData);
+      setError("");
+      setSyncedAt(new Date());
+      setSyncFailed(false);
+    } catch (cause) {
+      setRows([]);
+      setSummary(null);
+      setError(
+        cause instanceof AdminApiError && cause.code === "VALIDATION_ERROR"
+          ? "Pilih rentang tanggal yang valid, maksimal 366 hari."
+          : "Riwayat transaksi belum dapat dimuat. Periksa koneksi lalu coba lagi.",
+      );
+      setSyncFailed(true);
+    } finally {
+      setLoaded(true);
+    }
   }, [from, to, page, pageSize]);
+
   usePolling(refresh);
+
   return (
     <div className="admin-stack">
       <HeaderAction>
         <SyncStatus syncedAt={syncedAt} syncFailed={syncFailed} />
         <Button className="secondary-button header-action-button" onClick={() => void refresh()}>{t("Segarkan")}</Button>
       </HeaderAction>
+      {summary && (
+        <div className="transaction-summary-grid" aria-label={t("Ringkasan transaksi")}>
+          <article className="staff-summary-card is-active">
+            <div className="staff-summary-head">
+              <span className="staff-summary-label">{t("Total Penjualan")}</span>
+              <span className="staff-summary-icon" aria-hidden="true"><ReceiptIcon size={18} weight="fill" /></span>
+            </div>
+            <strong className="staff-summary-value">{money(summary.totalSalesIdr)}</strong>
+            <span className="staff-summary-meta">{t("{0} transaksi lunas", { 0: number.format(summary.transactionCount) })}</span>
+          </article>
+          <article className="staff-summary-card">
+            <div className="staff-summary-head">
+              <span className="staff-summary-label">{t("Makanan Terjual")}</span>
+              <span className="staff-summary-icon" aria-hidden="true"><ForkKnifeIcon size={18} weight="fill" /></span>
+            </div>
+            <strong className="staff-summary-value">{number.format(summary.foodQty)}</strong>
+            <span className="staff-summary-meta">{t("Total porsi / item makanan")}</span>
+          </article>
+          <article className="staff-summary-card">
+            <div className="staff-summary-head">
+              <span className="staff-summary-label">{t("Minuman Terjual")}</span>
+              <span className="staff-summary-icon" aria-hidden="true"><CoffeeIcon size={18} weight="fill" /></span>
+            </div>
+            <strong className="staff-summary-value">{number.format(summary.beverageQty)}</strong>
+            <span className="staff-summary-meta">{t("Total gelas / item minuman")}</span>
+          </article>
+        </div>
+      )}
       <Panel className="admin-panel">
         <div className="admin-section-head transaction-toolbar">
           <div className="transaction-toolbar-head">
@@ -58,13 +144,14 @@ export function PosTransactions({ initialReceiptId = "" }: { initialReceiptId?: 
             {(from || to) && (
               <Button
                 type="button"
-                className="text-button transaction-clear-dates"
+                className="secondary-button transaction-clear-dates"
                 onClick={() => {
                   setFrom("");
                   setTo("");
                   setPage(1);
                 }}
               >
+                <XIcon size={14} weight="bold" aria-hidden="true" />
                 {t("Kosongkan")}
               </Button>
             )}

@@ -958,5 +958,12 @@
   "Mengikuti peran": "Follows role",
   "item dibatalkan": "items voided",
   "Tanggal & Waktu": "Date & Time",
-  "Detail Aktivitas": "Detail Activity"
+  "Detail Aktivitas": "Detail Activity",
+  "Ringkasan transaksi": "Transaction summary",
+  "Total Penjualan": "Total Sales",
+  "{0} transaksi lunas": "{0} paid transactions",
+  "Makanan Terjual": "Food Sold",
+  "Total porsi / item makanan": "Total food items sold",
+  "Minuman Terjual": "Beverages Sold",
+  "Total gelas / item minuman": "Total beverage items sold"
 }
