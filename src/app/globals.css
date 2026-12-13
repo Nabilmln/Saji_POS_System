@@ -190,8 +190,13 @@ h1,h2,h3,p{overflow-wrap:break-word}h1,h2,h3{letter-spacing:-.025em;line-height:
 .transaction-toolbar-dates .date-trigger{top:1px;right:1px;min-height:36px;height:36px;width:36px}
 .transaction-toolbar-dates .transaction-clear-dates{font-size:12px;font-weight:650;white-space:nowrap;padding:0 12px;min-height:38px;height:38px;background:var(--surface-muted);border:1px solid var(--border);color:var(--foreground)}
 .transaction-toolbar-dates .transaction-clear-dates:hover:not(:disabled){background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
-.transaction-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-@media(max-width:639px){.transaction-summary-grid{grid-template-columns:minmax(0,1fr)}}
+.transaction-summary-wrap{container-type:inline-size;width:100%;min-width:0}
+.transaction-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
+.transaction-summary-card{gap:8px;padding:14px 15px}
+.transaction-summary-card .staff-summary-icon{width:32px;height:32px;border-radius:9px}
+.transaction-summary-card .staff-summary-value{font-size:clamp(17px,1.4vw,22px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@container(max-width:859px){.transaction-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:479px){.transaction-summary-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* POS Table Overview Toolbar */
 .pos-table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;margin-bottom:18px}

@@ -3,7 +3,7 @@
 import { DatePicker } from "@/components/ui/date-picker";
 import { useLocale } from "@/components/locale-provider";
 import { useCallback, useState } from "react";
-import { CoffeeIcon, ForkKnifeIcon, ReceiptIcon, XIcon } from "@phosphor-icons/react";
+import { CalendarCheckIcon, CoffeeIcon, ForkKnifeIcon, ReceiptIcon, XIcon } from "@phosphor-icons/react";
 import { DetailPane, HeaderAction } from "@/components/app-shells";
 import { SyncStatus } from "@/components/ui/sync-status";
 import { usePolling } from "@/lib/use-polling";
@@ -26,6 +26,8 @@ type Transaction = {
 type TransactionSummary = {
   totalSalesIdr: string;
   transactionCount: number;
+  todaySalesIdr: string;
+  todayTransactionCount: number;
   foodQty: number;
   beverageQty: number;
   totalQty: number;
@@ -106,31 +108,41 @@ export function PosTransactions({ initialReceiptId = "" }: { initialReceiptId?: 
         <Button className="secondary-button header-action-button" onClick={() => void refresh()}>{t("Segarkan")}</Button>
       </HeaderAction>
       {summary && (
-        <div className="transaction-summary-grid" aria-label={t("Ringkasan transaksi")}>
-          <article className="staff-summary-card is-active">
-            <div className="staff-summary-head">
-              <span className="staff-summary-label">{t("Total Penjualan")}</span>
-              <span className="staff-summary-icon" aria-hidden="true"><ReceiptIcon size={18} weight="fill" /></span>
-            </div>
-            <strong className="staff-summary-value">{money(summary.totalSalesIdr)}</strong>
-            <span className="staff-summary-meta">{t("{0} transaksi lunas", { 0: number.format(summary.transactionCount) })}</span>
-          </article>
-          <article className="staff-summary-card">
-            <div className="staff-summary-head">
-              <span className="staff-summary-label">{t("Makanan Terjual")}</span>
-              <span className="staff-summary-icon" aria-hidden="true"><ForkKnifeIcon size={18} weight="fill" /></span>
-            </div>
-            <strong className="staff-summary-value">{number.format(summary.foodQty)}</strong>
-            <span className="staff-summary-meta">{t("Total porsi / item makanan")}</span>
-          </article>
-          <article className="staff-summary-card">
-            <div className="staff-summary-head">
-              <span className="staff-summary-label">{t("Minuman Terjual")}</span>
-              <span className="staff-summary-icon" aria-hidden="true"><CoffeeIcon size={18} weight="fill" /></span>
-            </div>
-            <strong className="staff-summary-value">{number.format(summary.beverageQty)}</strong>
-            <span className="staff-summary-meta">{t("Total gelas / item minuman")}</span>
-          </article>
+        <div className="transaction-summary-wrap">
+          <div className="transaction-summary-grid" aria-label={t("Ringkasan transaksi")}>
+            <article className="staff-summary-card transaction-summary-card">
+              <div className="staff-summary-head">
+                <span className="staff-summary-label">{t("Makanan Terjual")}</span>
+                <span className="staff-summary-icon" aria-hidden="true"><ForkKnifeIcon size={17} weight="fill" /></span>
+              </div>
+              <strong className="staff-summary-value">{number.format(summary.foodQty)}</strong>
+              <span className="staff-summary-meta">{t("Total porsi / item makanan")}</span>
+            </article>
+            <article className="staff-summary-card transaction-summary-card">
+              <div className="staff-summary-head">
+                <span className="staff-summary-label">{t("Minuman Terjual")}</span>
+                <span className="staff-summary-icon" aria-hidden="true"><CoffeeIcon size={17} weight="fill" /></span>
+              </div>
+              <strong className="staff-summary-value">{number.format(summary.beverageQty)}</strong>
+              <span className="staff-summary-meta">{t("Total gelas / item minuman")}</span>
+            </article>
+            <article className="staff-summary-card transaction-summary-card">
+              <div className="staff-summary-head">
+                <span className="staff-summary-label">{t("Penjualan Hari Ini")}</span>
+                <span className="staff-summary-icon" aria-hidden="true"><CalendarCheckIcon size={17} weight="fill" /></span>
+              </div>
+              <strong className="staff-summary-value">{money(summary.todaySalesIdr)}</strong>
+              <span className="staff-summary-meta">{t("{0} transaksi hari ini", { 0: number.format(summary.todayTransactionCount) })}</span>
+            </article>
+            <article className="staff-summary-card transaction-summary-card is-active">
+              <div className="staff-summary-head">
+                <span className="staff-summary-label">{t("Total Penjualan")}</span>
+                <span className="staff-summary-icon" aria-hidden="true"><ReceiptIcon size={17} weight="fill" /></span>
+              </div>
+              <strong className="staff-summary-value">{money(summary.totalSalesIdr)}</strong>
+              <span className="staff-summary-meta">{t("{0} transaksi lunas", { 0: number.format(summary.transactionCount) })}</span>
+            </article>
+          </div>
         </div>
       )}
       <Panel className="admin-panel">

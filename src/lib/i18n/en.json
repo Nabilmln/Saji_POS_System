@@ -965,5 +965,7 @@
   "Makanan Terjual": "Food Sold",
   "Total porsi / item makanan": "Total food items sold",
   "Minuman Terjual": "Beverages Sold",
-  "Total gelas / item minuman": "Total beverage items sold"
+  "Total gelas / item minuman": "Total beverage items sold",
+  "Penjualan Hari Ini": "Today's Sales",
+  "{0} transaksi hari ini": "{0} transactions today"
 }

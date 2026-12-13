@@ -5,6 +5,7 @@ import { categories, menuItems, orderItems, orders, payments } from "@/db/schema
 import { reportBounds } from "@/lib/admin/report-range";
 import { apiError, apiSuccess, apiValidationError } from "@/lib/api-response";
 import { requireMenuAccess } from "@/lib/auth/guards";
+import { restaurantDate } from "@/lib/time";
 
 const querySchema = z.strictObject({
   from: z.iso.date().optional(),
@@ -29,8 +30,14 @@ export async function GET(request: Request) {
     fromDate ? gte(payments.paidAt, fromDate) : undefined,
     toDate ? lt(payments.paidAt, toDate) : undefined,
   );
+  const today = restaurantDate(new Date());
+  const { start: todayStart, end: todayEnd } = reportBounds(today, today);
+  const todayFilter = and(
+    todayStart ? gte(payments.paidAt, todayStart) : undefined,
+    todayEnd ? lt(payments.paidAt, todayEnd) : undefined,
+  );
 
-  const [[totals], itemBreakdown] = await Promise.all([
+  const [[totals], [todayTotals], itemBreakdown] = await Promise.all([
     db
       .select({
         totalSalesIdr: sql<string>`coalesce(sum(${payments.grandTotalIdr}), 0)::text`,
@@ -38,6 +45,13 @@ export async function GET(request: Request) {
       })
       .from(payments)
       .where(dateFilter),
+    db
+      .select({
+        todaySalesIdr: sql<string>`coalesce(sum(${payments.grandTotalIdr}), 0)::text`,
+        todayTransactionCount: sql<number>`count(*)::int`,
+      })
+      .from(payments)
+      .where(todayFilter),
     db
       .select({
         categoryName: categories.name,
@@ -65,6 +79,8 @@ export async function GET(request: Request) {
   return apiSuccess({
     totalSalesIdr: totals?.totalSalesIdr ?? "0",
     transactionCount: totals?.transactionCount ?? 0,
+    todaySalesIdr: todayTotals?.todaySalesIdr ?? "0",
+    todayTransactionCount: todayTotals?.todayTransactionCount ?? 0,
     foodQty,
     beverageQty,
     totalQty: foodQty + beverageQty,
