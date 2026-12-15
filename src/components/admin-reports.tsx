@@ -82,6 +82,7 @@ export function AdminReports() {
         <DatePicker
           label="Dari tanggal"
           required
+          disableTyping
           disabled={busy}
           value={from}
           onChange={(value) => { setPreset("custom"); setFrom(value); }}
@@ -89,6 +90,7 @@ export function AdminReports() {
         <DatePicker
           label="Sampai tanggal"
           required
+          disableTyping
           disabled={busy}
           value={to}
           onChange={(value) => { setPreset("custom"); setTo(value); }}
