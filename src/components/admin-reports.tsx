@@ -45,14 +45,13 @@ export function AdminReports() {
   }, [setPage]);
   const choosePeriod = useCallback((value: string) => {
     setPreset(value);
-    if (value === "custom") return;
     const today = restaurantDate(new Date());
     const days = value === "month" ? 29 : value === "week" ? 6 : 0;
     const start = new Date(Date.parse(today) - days * 86_400_000).toISOString().slice(0, 10);
     setFrom(start); setTo(today); void load(start, today);
   }, [load]);
   useEffect(() => { const timer = window.setTimeout(() => choosePeriod("week"), 0); return () => window.clearTimeout(timer); }, [choosePeriod]);
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void load(from, to); }
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setPreset("custom"); void load(from, to); }
   const days = period && report ? revenueDays(period.from, period.to, report.points) : [];
   const insights = revenueInsights(days);
   const count = new Intl.NumberFormat(locale === "en" ? "en-GB" : "id-ID");
@@ -63,15 +62,39 @@ export function AdminReports() {
     { label: "Rata-rata per hari", value: money(insights.averageDailyIdr), note: "Termasuk hari tanpa pembayaran", Icon: CalendarDotsIcon, className: "bento-daily-average" },
   ] : [];
   const peakShare = insights.bestSharePercent === null ? null : new Intl.NumberFormat(locale === "en" ? "en-GB" : "id-ID", { style: "percent", maximumFractionDigits: 1 }).format(insights.bestSharePercent / 100);
-  const periodPanel = <section className="report-period-panel" aria-label={t("Periode penjualan")}>
-    <Selection label={t("Periode penjualan")} kind="segments" value={preset} onChange={choosePeriod} disabled={busy} options={[{ value: "today", label: t("Hari ini") }, { value: "week", label: t("7 hari") }, { value: "month", label: t("30 hari") }, { value: "custom", label: t("Kustom") }]} />
-    {preset === "custom" && <form className="report-custom-row" onSubmit={submit}>
+  const periodPanel = <div className="report-period-bar" role="region" aria-label={t("Periode penjualan")}>
+    <Selection
+      label={t("Periode penjualan")}
+      kind="segments"
+      className="report-preset-toggle"
+      value={preset}
+      onChange={choosePeriod}
+      disabled={busy}
+      options={[
+        { value: "today", label: t("Hari ini") },
+        { value: "week", label: t("7 hari") },
+        { value: "month", label: t("30 hari") },
+      ]}
+    />
+    <form className={`report-custom-bar${preset === "custom" ? " is-active" : ""}`} onSubmit={submit}>
       <span className="report-custom-tag">{t("Kustom")}</span>
-      <DatePicker label="Dari tanggal" required disabled={busy} value={from} onChange={setFrom} />
-      <DatePicker label="Sampai tanggal" required disabled={busy} value={to} onChange={setTo} />
+      <DatePicker
+        label="Dari tanggal"
+        required
+        disabled={busy}
+        value={from}
+        onChange={(value) => { setPreset("custom"); setFrom(value); }}
+      />
+      <DatePicker
+        label="Sampai tanggal"
+        required
+        disabled={busy}
+        value={to}
+        onChange={(value) => { setPreset("custom"); setTo(value); }}
+      />
       <Button type="submit" disabled={busy}>{busy ? t("Memuat...") : t("Tampilkan laporan")}</Button>
-    </form>}
-  </section>;
+    </form>
+  </div>;
   return <div className="admin-stack">
     
     {error && <Alert>{t(error)}</Alert>}

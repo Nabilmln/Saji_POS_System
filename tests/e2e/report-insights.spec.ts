@@ -15,7 +15,6 @@ test("sales insights use the loaded period and fit both languages and themes", a
   await signIn(page, "admin");
   const panel = page.locator(".report-insights");
   await expect(panel).toBeVisible();
-  await page.getByRole("radio", { name: "Kustom", exact: true }).check();
   await page.getByRole("combobox", { name: "Dari tanggal", exact: true }).fill("2026-10-10");
   await page.getByRole("combobox", { name: "Sampai tanggal", exact: true }).fill("2026-10-13");
   mode = "populated";

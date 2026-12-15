@@ -59,7 +59,6 @@ test("cashier calendar validates typed dates, navigates leap days and dismisses 
 
 test("report range calendars preserve ISO queries and required/invalid range validation", async ({ page }, testInfo) => {
   await signIn(page, "admin");
-  await page.getByRole("radio", { name: "Kustom", exact: true }).check();
   const from = page.getByRole("combobox", { name: "Dari tanggal", exact: true });
   const to = page.getByRole("combobox", { name: "Sampai tanggal", exact: true });
   await from.fill("2026-10-01"); await to.fill("2026-10-15");
