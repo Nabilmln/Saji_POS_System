@@ -88,7 +88,7 @@ test("reduced motion skips entrances and cancels active page and chart animation
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => page.evaluate(() => window.__sajiMotionRecords.every((record) => record.cancelled))).toBe(true);
   await expect(page.locator(".revenue-chart:visible")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Tampilkan laporan", exact: true })).toBeEnabled();
+  await expect(page.getByRole("radio", { name: "7 hari", exact: true })).toBeEnabled();
 });
 
 test("customer menu, cart and status route entrances preserve ordering and produce no promise or client-boundary errors", async ({ page, data }) => {

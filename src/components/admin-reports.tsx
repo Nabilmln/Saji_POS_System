@@ -63,12 +63,24 @@ export function AdminReports() {
     { label: "Rata-rata per hari", value: money(insights.averageDailyIdr), note: "Termasuk hari tanpa pembayaran", Icon: CalendarDotsIcon, className: "bento-daily-average" },
   ] : [];
   const peakShare = insights.bestSharePercent === null ? null : new Intl.NumberFormat(locale === "en" ? "en-GB" : "id-ID", { style: "percent", maximumFractionDigits: 1 }).format(insights.bestSharePercent / 100);
+  const periodPanel = <section className="report-period-panel" aria-label={t("Periode penjualan")}>
+    <Selection label={t("Periode penjualan")} kind="segments" value={preset} onChange={choosePeriod} disabled={busy} options={[{ value: "today", label: t("Hari ini") }, { value: "week", label: t("7 hari") }, { value: "month", label: t("30 hari") }, { value: "custom", label: t("Kustom") }]} />
+    {preset === "custom" && <form className="report-custom-row" onSubmit={submit}>
+      <span className="report-custom-tag">{t("Kustom")}</span>
+      <DatePicker label="Dari tanggal" required disabled={busy} value={from} onChange={setFrom} />
+      <DatePicker label="Sampai tanggal" required disabled={busy} value={to} onChange={setTo} />
+      <Button type="submit" disabled={busy}>{busy ? t("Memuat...") : t("Tampilkan laporan")}</Button>
+    </form>}
+  </section>;
   return <div className="admin-stack">
-    <form className="report-filters" onSubmit={submit}><Selection label={t("Periode penjualan")} value={preset} onChange={choosePeriod} disabled={busy} options={[{ value: "today", label: t("Hari ini") }, { value: "week", label: t("7 hari") }, { value: "month", label: t("30 hari") }, { value: "custom", label: t("Kustom") }]} />{preset === "custom" && <><DatePicker label="Dari tanggal" required disabled={busy} value={from} onChange={setFrom} /><DatePicker label="Sampai tanggal" required disabled={busy} value={to} onChange={setTo} /></>}<Button type="submit" disabled={busy}>{busy ? t("Memuat...") : t("Tampilkan laporan")}</Button></form>
+    
     {error && <Alert>{t(error)}</Alert>}
     {report && period ? <>
     <div className="sales-bento report-summary" aria-busy={busy}>
       {metrics.map(({ label, value, note, Icon, className }) => <section className={`bento-cell bento-stat ${className}`} key={label}><div className="metric-heading"><Icon size={17} className="metric-icon" aria-hidden="true" /><h2 className="metric-label">{t(label)}</h2></div><p className="metric-value">{value}</p><p className="metric-foot">{t(note)}</p></section>)}
+    </div>
+    {periodPanel}
+    <div className="sales-bento report-detail" aria-busy={busy}>
       <section className="bento-cell bento-chart"><div className="chart-heading"><h2>{t("Tren penjualan")}</h2><span className="chart-unit"><i aria-hidden="true" />{t("IDR / hari")}</span></div>{report.summary.paidTransactionCount ? <RevenueChart from={period.from} to={period.to} points={report.points} /> : <EmptyState>{t("Belum ada pembayaran lunas pada periode ini.")}</EmptyState>}<p className="chart-caption">{t("Pendapatan berdasarkan tanggal pembayaran, dalam WIB.")}</p></section>
       <section className="bento-cell bento-activity"><div className="chart-heading"><h2>{t("Aktivitas penjualan")}</h2><span className="chart-unit">{t("{0} hari", { 0: days.length })}</span></div><SalesActivity paidDays={insights.paidDays} totalDays={days.length} revision={report.points} /><dl className="activity-legend"><div><dt><i aria-hidden="true" />{t("Dengan pembayaran")}</dt><dd>{count.format(insights.paidDays)}</dd></div><div><dt><i aria-hidden="true" />{t("Tanpa pembayaran")}</dt><dd>{count.format(days.length - insights.paidDays)}</dd></div></dl><p className="chart-caption">{t("Hari dengan setidaknya satu transaksi lunas.")}</p></section>
       <section className="bento-cell bento-menus"><div className="chart-heading"><h2>{t("Menu terlaris")}</h2><span className="chart-unit">{t("5 menu teratas")}</span></div><p className="section-caption">{t("Penjualan kotor sebelum diskon dan pajak")}</p>{menus.length ? <div className="top-menus-stair">{menus.map((menu, index) => <article className={`top-menu-card top-menu-row ${index === 0 ? "is-first-rank" : ""}`} key={menu.menuName}><div className="top-menu-card-media"><Photo src={menu.imageUrl ?? null} menuName={menu.menuName} alt={menu.menuName} className="top-menu-photo-frame" /><span className={`rank top-menu-rank-badge ${index === 0 ? "is-champion" : ""}`}>#{count.format(index + 1)}</span></div><div className="top-menu-card-body"><strong className="top-menu-card-name" title={menu.menuName}>{menu.menuName}</strong></div><div className="top-menu-card-footer"><span className="quantity top-menu-card-qty"><strong>{count.format(menu.quantitySold)}</strong> <small>{t("terjual")}</small></span><strong className="money top-menu-card-sales">{money(menu.grossSalesIdr)}</strong></div></article>)}</div> : <EmptyState>{t("Belum ada menu terjual.")}</EmptyState>}</section>
@@ -106,7 +118,7 @@ export function AdminReports() {
         </section>
         {/* <p className="insight-scope">{t("Pesanan belum lunas dan uang kembalian tidak dihitung sebagai pendapatan.")}</p> */}
       </section>
-    </DetailPane></> : busy ? <LoadingState variant="report">{t("Memuat ringkasan penjualan...")}</LoadingState> : <EmptyState>{t("Pilih periode lalu tampilkan laporan untuk mencoba lagi.")}</EmptyState>}
+    </DetailPane></> : <>{periodPanel}{busy ? <LoadingState variant="report">{t("Memuat ringkasan penjualan...")}</LoadingState> : <EmptyState>{t("Pilih periode lalu tampilkan laporan untuk mencoba lagi.")}</EmptyState>}</>}
   </div>;
 }
 

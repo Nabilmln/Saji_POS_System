@@ -70,7 +70,7 @@ test("reports retain loaded results during updates and settings failures stop lo
   await expect(page.locator(".report-summary")).toBeVisible();
   const refresh = await hold(page, "**/api/admin/reports/revenue?*");
   try {
-    await page.getByRole("button", { name: "Tampilkan laporan", exact: true }).click();
+    await page.getByRole("radio", { name: "Hari ini", exact: true }).check();
     await expect(page.locator(".report-insights")).toHaveAttribute("aria-busy", "true");
     await expect(page.locator(".report-summary")).toBeVisible();
     await expect(page.locator(".loading-skeleton")).toHaveCount(0);
