@@ -25,10 +25,13 @@ test("compact owner table cards keep QR, editing and status restrictions", async
       await expect(busy.getByRole("button", { name: "Lihat QR", exact: true })).toBeEnabled();
     }
     await card.getByRole("button", { name: "Lihat QR", exact: true }).click();
-    await expect(page.locator(".workspace-detail").getByRole("img", { name: `Kode QR untuk pemesanan Meja ${data.tableNumber}`, exact: true })).toBeVisible();
+    const qrModal = page.getByRole("dialog");
+    await expect(qrModal.getByRole("img", { name: `Kode QR untuk pemesanan Meja ${data.tableNumber}`, exact: true })).toBeVisible();
     await expect(card.getByRole("button", { name: "Lihat QR", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("link", { name: "Unduh QR (SVG)", exact: true })).toHaveAttribute("download", /-qr\.svg$/);
-    await expect(page.locator(".workspace-detail").getByLabel("Tautan tujuan", { exact: true })).toHaveValue(`http://localhost:3100/order/${data.token}`);
+    await expect(qrModal.getByRole("link", { name: "Unduh QR (SVG)", exact: true })).toHaveAttribute("download", /-qr\.svg$/);
+    await expect(qrModal.getByLabel("Tautan tujuan", { exact: true })).toHaveValue(`http://localhost:3100/order/${data.token}`);
+    await qrModal.getByRole("button", { name: "Tutup", exact: true }).click();
+    await expect(qrModal).toHaveCount(0);
     for (const [width, language, theme] of [[1440, "id", "light"], [1024, "id", "dark"], [390, "en", "light"], [320, "en", "dark"]] as const) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme: theme });

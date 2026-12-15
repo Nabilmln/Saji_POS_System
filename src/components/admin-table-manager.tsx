@@ -4,7 +4,7 @@ import { Text, useLocale } from "@/components/locale-provider";
 import { useNotice, statusNotice } from "@/components/ui/notice";
 
 import { StatusBadge } from "@/components/ui/status-badge";
-import { DownloadSimpleIcon, QrCodeIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon, QrCodeIcon, XIcon } from "@phosphor-icons/react";
 import { TableCard } from "@/components/ui/table-card";
 import { TableAction } from "@/components/ui/table-actions";
 import { Section } from "@/components/ui/section";
@@ -13,8 +13,7 @@ import { Alert, Button, Input, EmptyState, Pagination, LoadingState, Switch } fr
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { usePagination } from "@/lib/use-pagination";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { DetailPane } from "@/components/app-shells";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Brand } from "@/components/ui/brand";
 import Image from "next/image";
 import QRCode from "qrcode";
@@ -37,7 +36,29 @@ export function TableManager() {
   const [preview, setPreview] = useState<Table | null>(null);
   const [qrSvg, setQrSvg] = useState("");
   const [revision, setRevision] = useState(0);
+  const editorRef = useRef<HTMLDialogElement>(null);
+  const qrRef = useRef<HTMLDialogElement>(null);
   const reload = () => setRevision((value) => value + 1);
+
+  useEffect(() => {
+    const dialog = editorRef.current;
+    if (!dialog) return;
+    if (editing) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [editing]);
+
+  useEffect(() => {
+    const dialog = qrRef.current;
+    if (!dialog) return;
+    if (preview) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [preview]);
 
   useEffect(() => {
     let active = true;
@@ -117,11 +138,21 @@ export function TableManager() {
     {error && <Alert className="inline-alert" role="alert">{t(error)}</Alert>}
 
     {editing && (
-      <DetailPane revision={editing}>
+      <dialog
+        ref={editorRef}
+        className="app-dialog pos-dialog table-editor-modal"
+        aria-labelledby="table-editor-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          if (!busy) setEditing(null);
+        }}
+      >
         <form className="admin-form" onSubmit={save}>
           <div className="admin-section-head">
-            <h3>{editing === "new" ? t("Meja baru") : t("Ubah nomor meja")}</h3>
-            <Button className="text-button" type="button" onClick={() => setEditing(null)}>{t("Tutup")}</Button>
+            <h2 id="table-editor-title">{editing === "new" ? t("Meja baru") : t("Ubah nomor meja")}</h2>
+            <Button className="icon-button modal-close-button" type="button" aria-label={t("Tutup")} title={t("Tutup")} disabled={busy} onClick={() => setEditing(null)}>
+              <XIcon size={18} weight="bold" aria-hidden="true" />
+            </Button>
           </div>
           <fieldset className="admin-form-grid" disabled={busy} aria-label={t("Detail meja")}>
             <label className="admin-form-wide">
@@ -135,7 +166,7 @@ export function TableManager() {
             <Button className="secondary-button" type="button" disabled={busy} onClick={() => setEditing(null)}>{t("Batal")}</Button>
           </div>
         </form>
-      </DetailPane>
+      </dialog>
     )}
 
     <Section
@@ -179,10 +210,11 @@ export function TableManager() {
                   <Button
                     disabled={busy || !table.isActive}
                     aria-pressed={preview?.id === table.id}
+                    aria-label={t("Lihat QR")}
                     onClick={() => openQr(table)}
                   >
+                    <span>{t("View")}</span>
                     <QrCodeIcon size={16} weight="fill" aria-hidden="true" />
-                    <span>{t("Lihat QR")}</span>
                   </Button>
                 }
                 actions={
@@ -200,15 +232,32 @@ export function TableManager() {
     </Section>
 
     {deleting && <ConfirmDelete name={t("Meja {0}", { "0": deleting.tableNumber })} description={t("Meja ini dihapus dari daftar. Kode QR lama berhenti menerima pesanan; riwayat transaksi tetap tersimpan.")} onClose={() => setDeleting(null)} onConfirm={() => remove(deleting)} />}
-    {preview && <DetailPane revision={JSON.stringify(preview)}><section className="table-card-qr-section" aria-labelledby="qr-title">
-      <div className="table-card-qr-heading"><h2 id="qr-title">{t("Meja")}{" "}{preview.tableNumber}</h2><Button className="text-button" onClick={() => setPreview(null)}>{t("Tutup")}</Button></div>
-      <div className="table-card-qr-identity"><Brand /><StatusBadge status={preview.isActive ? "ACTIVE" : "INACTIVE"} /></div>
-      <div className="table-card-qr-code">
-        {qrSvg ? <Image unoptimized src={downloadHref} alt={t("Kode QR untuk pemesanan Meja {0}", { "0": preview.tableNumber })} width={280} height={280} /> : <p role="status">{t("Membuat QR…")}</p>}
-      </div>
-      <p className="table-card-qr-hint">{t("Scan untuk memesan")}</p>
-      <label className="table-card-qr-link-label">{t("Tautan tujuan")}<Input className="text-field" readOnly value={qrUrl} onFocus={(event) => event.target.select()} /></label>
-      {qrSvg && <a className="primary-button table-card-qr-download" download={`meja-${preview.tableNumber.replace(/[^A-Za-z0-9_-]/g, "-")}-qr.svg`} href={downloadHref}><DownloadSimpleIcon size={17} weight="fill" aria-hidden="true" />{t("Unduh QR (SVG)")}</a>}
-    </section></DetailPane>}
+    {preview && (
+      <dialog
+        ref={qrRef}
+        className="app-dialog pos-dialog table-qr-modal"
+        aria-labelledby="qr-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          setPreview(null);
+        }}
+      >
+        <section className="table-card-qr-section" aria-labelledby="qr-title">
+          <div className="table-card-qr-heading">
+            <h2 id="qr-title">{t("Meja")}{" "}{preview.tableNumber}</h2>
+            <Button type="button" className="icon-button modal-close-button" aria-label={t("Tutup")} title={t("Tutup")} onClick={() => setPreview(null)}>
+              <XIcon size={18} weight="bold" aria-hidden="true" />
+            </Button>
+          </div>
+          <div className="table-card-qr-identity"><Brand /><StatusBadge status={preview.isActive ? "ACTIVE" : "INACTIVE"} /></div>
+          <div className="table-card-qr-code">
+            {qrSvg ? <Image unoptimized src={downloadHref} alt={t("Kode QR untuk pemesanan Meja {0}", { "0": preview.tableNumber })} width={280} height={280} /> : <p role="status">{t("Membuat QR…")}</p>}
+          </div>
+          <p className="table-card-qr-hint">{t("Scan untuk memesan")}</p>
+          <label className="table-card-qr-link-label">{t("Tautan tujuan")}<Input className="text-field" readOnly value={qrUrl} onFocus={(event) => event.target.select()} /></label>
+          {qrSvg && <a className="primary-button table-card-qr-download" download={`meja-${preview.tableNumber.replace(/[^A-Za-z0-9_-]/g, "-")}-qr.svg`} href={downloadHref}><DownloadSimpleIcon size={17} weight="fill" aria-hidden="true" />{t("Unduh QR (SVG)")}</a>}
+        </section>
+      </dialog>
+    )}
   </div>;
 }

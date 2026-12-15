@@ -16,10 +16,7 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await expect(toolbar.getByRole("group", { name: "Language / Bahasa", exact: true })).toHaveCount(1);
   await expect(page.locator(".brand-caption")).toHaveCount(0);
   const card = page.getByRole("article", { name: `Meja ${data.tableNumber}`, exact: true });
-  await card.getByRole("button", { name: "Lihat QR", exact: true }).click();
-  const qr = shell.getByRole("img", { name: `Kode QR untuk pemesanan Meja ${data.tableNumber}`, exact: true });
-  await expect(qr).toBeVisible();
-  const originalQr = await qr.elementHandle();
+  await expect(card).toBeVisible();
   const compactWidth = (await shell.locator(".staff-content").boundingBox())!.width;
   await sidebar.hover();
   await expect(shell).not.toHaveClass(/sidebar-collapsed/);
@@ -31,8 +28,6 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await expect(sidebar.getByRole("group", { name: "Manajemen Pengguna", exact: true }).getByRole("link", { name: "Akses Menu", exact: true })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Absensi Saya", exact: true })).toHaveCount(0);
   await expect(sidebar.locator(".staff-nav-links").first()).toHaveCSS("border-inline-start-width", "0px");
-  expect(await originalQr!.evaluate((image) => image.isConnected)).toBe(true);
-  await expect(card.getByRole("button", { name: "Lihat QR", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath("owner-hover-expanded-id.png"), fullPage: true });
   await toolbar.hover();

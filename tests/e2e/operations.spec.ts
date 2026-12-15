@@ -231,15 +231,13 @@ test("shared dropdown supports keyboards and desktop panes keep QR and orders at
   await expect(availability.getByRole("radio", { name: "Tersedia", exact: true })).toBeChecked();
   await page.goto("/admin/tables");
   await page.getByRole("article", { name: `Meja ${data.tableNumber}`, exact: true }).getByRole("button", { name: "Lihat QR" }).click();
-  await expect(page.locator(".workspace-detail").getByRole("img", { name: `Kode QR untuk pemesanan Meja ${data.tableNumber}` })).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("img", { name: `Kode QR untuk pemesanan Meja ${data.tableNumber}` })).toBeVisible();
   const sidebar = await page.locator(".staff-sidebar").boundingBox();
   const content = await page.locator(".staff-content").boundingBox();
-  const detail = await page.locator(".workspace-detail").boundingBox();
   expect(sidebar!.x + sidebar!.width).toBeLessThanOrEqual(content!.x);
-  expect(content!.x + content!.width).toBeLessThanOrEqual(detail!.x);
   expect(await page.locator(".workspace-heading h1").evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeLessThanOrEqual(24);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.screenshot({ path: testInfo.outputPath("owner-qr-three-columns.png"), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath("owner-qr-modal.png"), fullPage: true });
   await signIn(page); await page.goto(`/pos/tables/${data.tableId}`);
   await expect(page.locator(".workspace-detail").getByRole("heading", { name: "Pesanan sesi ini", exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("cashier-three-columns.png"), fullPage: true });

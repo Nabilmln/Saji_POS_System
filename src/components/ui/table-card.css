@@ -424,6 +424,7 @@
 .admin-table-card .table-card-footer {
   display: flex;
   flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
   margin-top: auto;
@@ -434,7 +435,7 @@
 }
 
 .admin-table-card .table-card-primary-action {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   display: flex;
 }
@@ -486,18 +487,21 @@
 
 .admin-table-card .table-card-footer .table-actions {
   display: inline-flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
   flex: none;
 }
 
 .admin-table-card .table-action {
-  width: 32px;
+  width: auto;
   height: 32px;
   min-height: 32px;
-  padding: 6px;
+  padding: 4px 8px;
   border-radius: 8px;
-  flex: 0 0 32px;
+  flex: 0 0 auto;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .admin-table-card .table-action svg {
