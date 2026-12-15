@@ -131,18 +131,21 @@ h1,h2,h3,p{overflow-wrap:break-word}h1,h2,h3{letter-spacing:-.025em;line-height:
 .report-preset-toggle legend{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .report-preset-toggle .segmented-control{min-height:38px;height:38px;padding:3px;flex-wrap:nowrap}
 .report-preset-toggle .segment-option span{min-height:30px;padding:4px 11px;white-space:nowrap}
-.report-custom-bar{display:flex;align-items:stretch;flex:1 1 0;min-width:0;height:38px;border:1px solid var(--border);border-radius:var(--control-radius);background:var(--surface);overflow:hidden;transition:border-color 140ms ease}
-.report-custom-bar.is-active{border-color:var(--accent-ink)}
+.report-custom-form{display:flex;align-items:center;gap:10px;flex:1 1 0;min-width:0}
+.report-custom-box{display:flex;align-items:stretch;flex:1 1 0;min-width:0;height:38px;border:1px solid var(--border);border-radius:var(--control-radius);background:var(--surface);overflow:hidden;transition:border-color 140ms ease}
+.report-custom-box.is-active{border-color:var(--accent-ink)}
 .report-custom-tag{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0 12px;border-right:1px solid var(--border);background:var(--surface-muted);color:var(--text-muted);font-size:11.5px;font-weight:700;white-space:nowrap}
-.report-custom-bar.is-active .report-custom-tag{background:var(--primary-soft);color:var(--accent-ink)}
-.report-custom-bar .date-field{display:flex;flex-direction:row;align-items:center;gap:6px;flex:1 1 0;min-width:0;margin:0;padding:0 6px 0 10px;border-right:1px solid var(--border)}
-.report-custom-bar .date-field>label{font-size:11px;font-weight:650;color:var(--text-muted);white-space:nowrap;margin:0;flex:none}
-.report-custom-bar .date-input-wrap{position:relative;display:flex;align-items:center;flex:1 1 0;min-width:88px;height:100%}
-.report-custom-bar .date-input-wrap .text-field{min-height:36px;height:36px;padding:4px 28px 4px 4px;font-size:12px;border:0;border-radius:0;background:transparent}
-.report-custom-bar .date-trigger{top:50%;transform:translateY(-50%);right:0;min-height:28px;height:28px;width:28px}
-.report-custom-bar .button{flex:none;min-height:36px;height:100%;padding:0 14px;font-size:12px;border:0;border-radius:0}
+.report-custom-box.is-active .report-custom-tag{background:var(--primary-soft);color:var(--accent-ink)}
+.report-custom-box .date-field{display:flex;flex-direction:row;align-items:center;gap:6px;flex:1 1 0;min-width:0;margin:0;padding:0 6px 0 10px}
+.report-custom-box .date-field:first-of-type{border-right:1px solid var(--border)}
+.report-custom-box .date-field>label{font-size:11px;font-weight:650;color:var(--text-muted);white-space:nowrap;margin:0;flex:none}
+.report-custom-box .date-input-wrap{position:relative;display:flex;align-items:center;flex:1 1 0;min-width:108px;height:100%}
+.report-custom-box .date-input-wrap .text-field{min-height:36px;height:36px;padding:4px 32px 4px 8px;font-size:12px;text-align:center;border:0;border-radius:0;background:transparent}
+.report-custom-box .date-input-wrap .date-trigger{position:absolute;top:50%;transform:translateY(-50%);right:2px;min-height:30px;height:30px;width:30px;padding:4px;color:var(--text-muted);background:transparent}
+.report-custom-box .date-input-wrap .date-trigger:hover:not(:disabled){background:var(--surface-muted);color:var(--foreground)}
+.report-submit-button{flex:none;min-height:38px;height:38px;padding:0 14px;font-size:12px;white-space:nowrap}
 @media(max-width:1259px){.report-period-bar{flex-wrap:wrap}}
-@media(max-width:759px){.report-custom-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));height:auto}.report-custom-tag{grid-column:1/-1;justify-content:flex-start;height:32px;border-right:0;border-bottom:1px solid var(--border)}.report-custom-bar .date-field{flex-direction:column;align-items:stretch;gap:2px;padding:6px 10px;border-bottom:1px solid var(--border)}.report-custom-bar .date-field:nth-of-type(2){border-right:0}.report-custom-bar .date-input-wrap{height:32px}.report-custom-bar .date-input-wrap .text-field{min-height:32px;height:32px;padding-left:0}.report-custom-bar .button{grid-column:1/-1;height:36px;min-height:36px}}
+@media(max-width:759px){.report-custom-form{flex-direction:column;align-items:stretch}.report-custom-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));height:auto}.report-custom-tag{grid-column:1/-1;justify-content:flex-start;height:32px;border-right:0;border-bottom:1px solid var(--border)}.report-custom-box .date-field{flex-direction:column;align-items:stretch;gap:2px;padding:6px 10px}.report-custom-box .date-input-wrap{height:34px}.report-custom-box .date-input-wrap .text-field{min-height:34px;height:34px}.report-submit-button{width:100%}}
 .report-filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:0}.report-filters .selection{flex:0 1 auto;min-width:0}.report-filters>label{flex:1;min-width:140px}
 .report-period{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;margin:0;color:var(--text-muted);font-size:11px;line-height:1.6}.report-period>span:last-child{padding:4px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border);white-space:nowrap}
 .sales-bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:start}.bento-cell{min-width:0;border:1px solid var(--border);border-radius:11px;background:var(--surface);padding:14px}.bento-cell h2{font-size:13px;font-weight:650;margin:0;line-height:1.4}

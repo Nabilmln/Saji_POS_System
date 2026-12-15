@@ -76,23 +76,27 @@ export function AdminReports() {
         { value: "month", label: t("30 hari") },
       ]}
     />
-    <form className={`report-custom-bar${preset === "custom" ? " is-active" : ""}`} onSubmit={submit}>
-      <span className="report-custom-tag">{t("Kustom")}</span>
-      <DatePicker
-        label="Dari tanggal"
-        required
-        disabled={busy}
-        value={from}
-        onChange={(value) => { setPreset("custom"); setFrom(value); }}
-      />
-      <DatePicker
-        label="Sampai tanggal"
-        required
-        disabled={busy}
-        value={to}
-        onChange={(value) => { setPreset("custom"); setTo(value); }}
-      />
-      <Button type="submit" disabled={busy}>{busy ? t("Memuat...") : t("Tampilkan laporan")}</Button>
+    <form className="report-custom-form" onSubmit={submit}>
+      <div className={`report-custom-box${preset === "custom" ? " is-active" : ""}`}>
+        <span className="report-custom-tag">{t("Kustom")}</span>
+        <DatePicker
+          label="Dari tanggal"
+          required
+          disabled={busy}
+          value={from}
+          onChange={(value) => { setPreset("custom"); setFrom(value); }}
+        />
+        <DatePicker
+          label="Sampai tanggal"
+          required
+          disabled={busy}
+          value={to}
+          onChange={(value) => { setPreset("custom"); setTo(value); }}
+        />
+      </div>
+      <Button type="submit" className="primary-button report-submit-button" disabled={busy}>
+        {busy ? t("Memuat...") : t("Tampilkan laporan")}
+      </Button>
     </form>
   </div>;
   return <div className="admin-stack">
