@@ -55,12 +55,12 @@ describe("activity-log-format", () => {
     const menuSummary = formatActivitySummary(
       makeLog({
         action: "USER_MENU_ACCESS_UPDATED",
-        details: { role: "CASHIER", menuKey: "/pos/serving", enabled: true },
+        details: { role: "CASHIER", menuKey: "/pos/reservations", enabled: true },
       }),
       identity,
       "id",
     );
-    expect(menuSummary).toBe("Budi Santoso · Penyajian: Diaktifkan");
+    expect(menuSummary).toBe("Budi Santoso · Reservasi: Diaktifkan");
 
     const paymentSummary = formatActivitySummary(
       makeLog({

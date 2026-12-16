@@ -19,7 +19,6 @@ export type MenuDefinition = {
 export const MENU_DEFINITIONS: MenuDefinition[] = [
   // Staff / POS Panel menus
   { key: "/pos", label: "Meja & Pesanan", panel: "STAFF", defaultRoles: ["CASHIER", "MANAGER"] },
-  { key: "/pos/serving", label: "Penyajian", panel: "STAFF", defaultRoles: ["STAFF"] },
   { key: "/pos/reservations", label: "Reservasi", panel: "STAFF", defaultRoles: ["CASHIER", "MANAGER"] },
   { key: "/pos/transactions", label: "Riwayat Transaksi", panel: "STAFF", defaultRoles: ["CASHIER", "MANAGER"] },
   { key: "/pos/attendance", label: "Absensi Saya", panel: "STAFF", defaultRoles: ["STAFF", "CASHIER", "MANAGER"] },

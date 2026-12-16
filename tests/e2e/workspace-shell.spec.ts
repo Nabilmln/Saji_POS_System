@@ -23,7 +23,7 @@ test("owner navigation expands on hover and keyboard focus without replacing the
   await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(232);
   expect(compactWidth - (await shell.locator(".staff-content").boundingBox())!.width).toBe(168);
   await expect(sidebar.locator(".staff-nav-label")).toHaveText(["Manajemen Toko", "Manajemen Keuangan", "Manajemen Pengguna", "Manajemen Sistem"]);
-  await expect(sidebar.getByRole("group", { name: "Manajemen Toko", exact: true }).getByRole("link")).toHaveCount(5);
+  await expect(sidebar.getByRole("group", { name: "Manajemen Toko", exact: true }).getByRole("link")).toHaveCount(4);
   await expect(sidebar.getByRole("group", { name: "Manajemen Pengguna", exact: true }).getByRole("link", { name: "Data Pengguna", exact: true })).toBeVisible();
   await expect(sidebar.getByRole("group", { name: "Manajemen Pengguna", exact: true }).getByRole("link", { name: "Akses Menu", exact: true })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Absensi Saya", exact: true })).toHaveCount(0);

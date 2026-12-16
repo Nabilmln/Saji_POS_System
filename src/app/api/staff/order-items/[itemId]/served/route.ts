@@ -6,7 +6,7 @@ import { apiError, apiSuccess } from "@/lib/api-response";
 import { requireMenuAccess } from "@/lib/auth/guards";
 
 export async function PATCH(request: Request, context: { params: Promise<{ itemId: string }> }) {
-  const staff = await requireMenuAccess(request, "/pos", "/pos/serving");
+  const staff = await requireMenuAccess(request, "/pos");
   if (staff instanceof Response) return staff;
   const { itemId } = await context.params;
   if (!z.uuid().safeParse(itemId).success) return apiError(404, "ORDER_ITEM_NOT_FOUND", "Order item not found");

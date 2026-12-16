@@ -27,19 +27,14 @@ test("owner can promote a server to cashier while the serving role stays out of 
     await staff.getByLabel("Email", { exact: true }).fill(email);
     await staff.getByLabel("Kata sandi", { exact: true }).fill(password);
     await staff.getByRole("button", { name: "Masuk", exact: true }).click();
-    await expect(staff).toHaveURL(/\/pos\/serving$/);
-    const dish = staff.getByRole("row").filter({ hasText: data.menuName });
-    await expect(dish).toBeVisible();
-    await expect(staff.locator(".staff-sidebar a")).toHaveCount(2);
+    await expect(staff).toHaveURL(/\/pos\/attendance$/);
+    await expect(staff.locator(".staff-sidebar a")).toHaveCount(1);
     expect((await call(staff.request, `/staff/tables/${data.tableId}/orders`, "POST", {})).status()).toBe(403);
     expect((await call(staff.request, `/staff/orders/${orderId}/confirm`, "POST", {})).status()).toBe(403);
     expect((await call(staff.request, `/staff/table-sessions/${sessionId}/bill`)).status()).toBe(403);
     expect((await call(staff.request, `/staff/table-sessions/${sessionId}/payments`, "POST", {})).status()).toBe(403);
     expect((await call(staff.request, "/staff/payments")).status()).toBe(403);
 
-    await dish.getByRole("button", { name: "Tandai sudah disajikan" }).click();
-    await expect(dish).toHaveCount(0);
-    await staff.goto("/pos/attendance");
     await staff.getByRole("button", { name: "Catat masuk", exact: true }).click();
     await staff.getByRole("button", { name: "Catat keluar", exact: true }).click();
     await expect(staff.getByText("Shift selesai", { exact: true })).toBeVisible();

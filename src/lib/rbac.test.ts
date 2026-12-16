@@ -3,8 +3,8 @@ import { isMenuEnabled, MENU_DEFINITIONS, workspaceHome } from "./rbac";
 
 it("uses role defaults for Staff while allowing explicit menu overrides", () => {
   const defaultMenus = MENU_DEFINITIONS.filter((menu) => isMenuEnabled(menu, "STAFF"));
-  expect(defaultMenus.map((menu) => menu.key)).toEqual(["/pos/serving", "/pos/attendance"]);
-  expect(workspaceHome("STAFF", defaultMenus.map((menu) => menu.key))).toBe("/pos/serving");
+  expect(defaultMenus.map((menu) => menu.key)).toEqual(["/pos/attendance"]);
+  expect(workspaceHome("STAFF", defaultMenus.map((menu) => menu.key))).toBe("/pos/attendance");
   expect(workspaceHome("ADMIN")).toBe("/admin/reports");
   const pos = MENU_DEFINITIONS.find((menu) => menu.key === "/pos")!;
   expect(isMenuEnabled(pos, "STAFF", true)).toBe(true);

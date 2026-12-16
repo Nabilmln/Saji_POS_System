@@ -53,7 +53,7 @@ test("individual menu access changes the menu and API for only the selected acco
     await cashier.getByLabel("Kata sandi", { exact: true }).fill(password);
     await cashier.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(cashier).toHaveURL(/\/pos$/);
-    expect((await call(cashier.request, "/staff/serving")).status()).toBe(403);
+    expect((await call(cashier.request, "/admin/reports/revenue")).status()).toBe(403);
     expect((await call(cashier.request, settingsPath)).status()).toBe(403);
     expect((await call(cashier.request, "/admin/menu-access/people")).status()).toBe(403);
 
@@ -74,12 +74,12 @@ test("individual menu access changes the menu and API for only the selected acco
     const accessRow = accessTable.locator("tbody tr", { hasText: displayName });
     await expect(accessRow).toBeVisible();
 
-    const serving = accessRow.getByRole("switch", { name: `Akses Penyajian untuk ${displayName}` });
-    await serving.click();
-    await expect(serving).toBeChecked();
-    expect((await call(cashier.request, "/staff/serving")).status()).toBe(200);
+    const dashboard = accessRow.getByRole("switch", { name: `Akses Dashboard untuk ${displayName}` });
+    await dashboard.click();
+    await expect(dashboard).toBeChecked();
+    expect((await call(cashier.request, "/admin/reports/revenue?from=2026-01-01&to=2026-01-07")).status()).toBe(200);
     await cashier.reload();
-    await expect(cashier.getByRole("link", { name: "Penyajian", exact: true })).toBeVisible();
+    await expect(cashier.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
     expect((await call(page.request, settingsPath, "PATCH", { role: "CASHIER", menuKey: "/pos", enabled: false })).status()).toBe(200);
     expect((await call(page.request, settingsPath, "PATCH", { role: "CASHIER", menuKey: "/pos", enabled: null })).status()).toBe(200);
 
@@ -94,7 +94,7 @@ test("individual menu access changes the menu and API for only the selected acco
     const other = await browser.newPage();
     try {
       await signIn(other);
-      expect((await call(other.request, "/staff/serving")).status()).toBe(403);
+      expect((await call(other.request, "/admin/reports/revenue")).status()).toBe(403);
     } finally { await other.close(); }
 
     await page.screenshot({ path: testInfo.outputPath("individual-access-desktop.png"), fullPage: true });
@@ -106,7 +106,7 @@ test("individual menu access changes the menu and API for only the selected acco
 
     await expect(await call(page.request, `/admin/staff/${userId}`, "PATCH", { role: "STAFF" })).toBeOK();
     const settings = await (await call(page.request, settingsPath)).json();
-    expect(settings.data.menus.find((menu: { menuKey: string }) => menu.menuKey === "/pos/serving").override).toBeNull();
+    expect(settings.data.menus.find((menu: { menuKey: string }) => menu.menuKey === "/pos/attendance").override).toBeNull();
     expect((await call(page.request, settingsPath, "PATCH", { role: "STAFF", menuKey: "/pos", enabled: true })).status()).toBe(200);
   } finally { await context.close(); }
 });

@@ -18,7 +18,6 @@ import {
   ClockCounterClockwiseIcon,
   ClockIcon,
   ShieldCheckIcon,
-  TrayIcon,
 } from "@phosphor-icons/react";
 import { StaffShell } from "@/components/app-shells";
 import { EntryHeader } from "@/components/ui/entry-header";
@@ -44,7 +43,6 @@ const ADMIN_GROUPS: NavGroup[] = [
       { href: "/admin/menus", label: "Menu & Kategori", icon: <ForkKnifeIcon size={19} weight="fill" /> },
       { href: "/admin/tables", label: "Meja & QR", icon: <QrCodeIcon size={19} weight="fill" /> },
       { href: "/pos", label: "Meja & Pesanan", icon: <SquaresFourIcon size={19} weight="fill" /> },
-      { href: "/pos/serving", label: "Penyajian", icon: <TrayIcon size={19} weight="fill" /> },
       { href: "/pos/reservations", label: "Reservasi", icon: <CalendarBlankIcon size={19} weight="fill" /> },
     ],
   },
@@ -75,7 +73,6 @@ const STAFF_BASE_GROUPS: NavGroup[] = [
     label: "Pelayanan",
     links: [
       { href: "/pos", label: "Meja & Pesanan", icon: <SquaresFourIcon size={19} weight="fill" /> },
-      { href: "/pos/serving", label: "Penyajian", icon: <ForkKnifeIcon size={19} /> },
       { href: "/pos/reservations", label: "Reservasi", icon: <CalendarBlankIcon size={19} weight="fill" /> },
     ],
   },
