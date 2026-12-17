@@ -125,34 +125,32 @@ export function PosReservations() {
       <Button className="secondary-button header-action-button" onClick={() => void load()}>{t("Segarkan")}</Button>
     </HeaderAction>
     <Panel className="admin-panel reservation-list">
-      <div className="admin-section-head reservation-toolbar">
-        <div className="reservation-toolbar-main">
-          <h2>{t("Daftar reservasi")}</h2>
-          <Selection
-            className="reservation-status-toggle"
-            label={t("Status reservasi")}
-            value={status}
-            onChange={(value) => { setStatus(value); setPage(1); }}
-            options={[{ value: "", label: t("Semua") }, ...Object.entries(labels).map(([value, label]) => ({ value, label: t(label) }))]}
+      <div className="admin-section-head reservation-header">
+        <h2>{t("Daftar reservasi")}</h2>
+      </div>
+      <div className="reservation-controls">
+        <div className="reservation-search">
+          <label htmlFor={searchId} className="visually-hidden">{t("Cari reservasi")}</label>
+          <MagnifyingGlassIcon size={16} className="search-field-icon" aria-hidden="true" />
+          <Input
+            id={searchId}
+            type="search"
+            className="text-field search-field-input reservation-search-input"
+            placeholder={t("Cari nama, kontak, atau meja…")}
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
           />
         </div>
-        <div className="reservation-toolbar-actions">
-          <div className="reservation-search">
-            <label htmlFor={searchId} className="visually-hidden">{t("Cari reservasi")}</label>
-            <MagnifyingGlassIcon size={16} className="staff-search-icon" aria-hidden="true" />
-            <Input
-              id={searchId}
-              type="search"
-              className="text-field staff-search-input reservation-search-input"
-              placeholder={t("Cari nama, kontak, atau meja…")}
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-            />
-          </div>
-          <Button className="primary-button" disabled={busy} onClick={() => { setCreating(true); setCancelId(""); setError(""); }}>
-            {t("Tambah reservasi")}
-          </Button>
-        </div>
+        <Selection
+          className="reservation-status-toggle"
+          label={t("Status reservasi")}
+          value={status}
+          onChange={(value) => { setStatus(value); setPage(1); }}
+          options={[{ value: "", label: t("Semua") }, ...Object.entries(labels).map(([value, label]) => ({ value, label: t(label) }))]}
+        />
+        <Button className="primary-button reservation-add-button" disabled={busy} onClick={() => { setCreating(true); setCancelId(""); setError(""); }}>
+          {t("Tambah reservasi")}
+        </Button>
       </div>
       {error && !creating && !cancelId && <Alert className="inline-alert" role="alert">{t(error)}</Alert>}
       {!loaded ? <LoadingState variant="table">{t("Memuat reservasi\u2026")}</LoadingState> : rows.length ? <DataTable revision={JSON.stringify(rows)} caption={t("Daftar reservasi")} columns={[t("Pelanggan"), t("Kontak"), t("Meja"), t("Tamu"), t("Waktu"), t("Status"), t("Deskripsi"), t("Tindakan")]}>{rows.map((item) => <tr key={item.id}>

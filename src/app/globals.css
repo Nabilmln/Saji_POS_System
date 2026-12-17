@@ -188,17 +188,16 @@ h1,h2,h3,p{overflow-wrap:break-word}h1,h2,h3{letter-spacing:-.025em;line-height:
 .reservation-list thead th:nth-child(6){width:13%}.reservation-list thead th:nth-child(7),.reservation-list thead th:nth-child(8){width:15%}
 .reservation-description{white-space:pre-wrap}
 /* Reservation toolbar */
-.reservation-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-.reservation-toolbar-main{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-width:0}
-.reservation-toolbar-main h2{margin:0;white-space:nowrap;font-size:18px;font-weight:650}
-.reservation-status-toggle{display:inline-flex;margin:0;border:0;padding:0;min-width:0}
+.reservation-header{margin-bottom:12px}
+.reservation-header h2{margin:0;font-size:18px;font-weight:650}
+.reservation-controls{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:14px}
+.reservation-search{position:relative;display:flex;align-items:center;flex:1 1 0;min-width:200px}
+.reservation-search-input{min-height:38px;height:38px;padding-left:36px;font-size:12.5px}
+.reservation-status-toggle{display:inline-flex;flex:none;margin:0;border:0;padding:0;min-width:0}
 .reservation-status-toggle legend{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.reservation-status-toggle .segmented-control{min-height:38px;padding:2px;gap:2px;flex-wrap:nowrap}
+.reservation-status-toggle .segmented-control{min-height:38px;height:38px;padding:2px;gap:2px;flex-wrap:nowrap}
 .reservation-status-toggle .segment-option span{min-height:32px;padding:5px 12px;font-size:12px;white-space:nowrap}
-.reservation-toolbar-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;flex:0 1 auto}
-.reservation-toolbar-actions .primary-button{min-height:38px;height:38px;padding:7px 14px;font-size:13px}
-.reservation-search{position:relative;display:flex;align-items:center;min-width:220px}
-.reservation-search-input{min-height:38px;height:38px;padding-left:34px;font-size:12px}
+.reservation-add-button{flex:none;min-height:38px;height:38px;padding:7px 14px;font-size:13px;white-space:nowrap}
 
 /* Transaction toolbar */
 .transaction-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
@@ -242,11 +241,15 @@ h1,h2,h3,p{overflow-wrap:break-word}h1,h2,h3{letter-spacing:-.025em;line-height:
   .pos-table-toolbar-controls{flex:1 1 100%;justify-content:flex-start}
 }
 
+@media(max-width:959px){
+  .reservation-controls{flex-wrap:wrap}
+  .reservation-search{flex:1 1 100%}
+}
+
 @media(max-width:639px){
-  .reservation-toolbar{flex-direction:column;align-items:stretch;gap:12px}
-  .reservation-toolbar-main{flex-direction:column;align-items:stretch;gap:10px}
+  .reservation-status-toggle{width:100%}
   .reservation-status-toggle .segmented-control{width:100%;overflow-x:auto}
-  .reservation-toolbar-actions .primary-button{width:100%}
+  .reservation-add-button{width:100%}
   .transaction-toolbar{flex-direction:column;align-items:stretch;gap:12px}
   .transaction-toolbar-dates{flex-direction:column;align-items:stretch;gap:10px}
   .transaction-toolbar-dates .date-field{justify-content:space-between}
@@ -452,9 +455,9 @@ body:has(.staff-shell) .toast.inline-alert{top:88px}@media(max-width:639px){body
 .staff-filter-field{display:grid;gap:6px;min-width:0}
 .staff-filter-field>label{font-size:11px;font-weight:650;color:var(--text-muted);line-height:1.2;margin:0}
 .staff-search-wrap{position:relative;display:flex;align-items:center;min-width:0}
-.staff-search-icon{position:absolute;left:11px;color:var(--text-muted);pointer-events:none}
+.staff-search-icon,.search-field-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none;z-index:1}
 .staff-search-input,.staff-filter-select .select-trigger,.staff-filter-reset{height:38px;min-height:38px}
-.staff-search-input{padding-left:34px}
+.staff-search-input,.search-field-input{padding-left:36px}
 .table-editor-modal{width:min(100% - 32px,460px);padding:22px 24px}
 .table-editor-modal .admin-form{margin:0;padding:0;border:0;background:none}
 .table-qr-modal{width:min(100% - 32px,420px);padding:22px 24px}
@@ -471,7 +474,7 @@ body:has(.staff-shell) .toast.inline-alert{top:88px}@media(max-width:639px){body
 .reservation-modal .date-input-wrap>.text-field{padding-right:38px}
 .reservation-modal .date-trigger{top:50%;transform:translateY(-50%);right:3px;min-height:32px;height:32px;width:32px}
 .reservation-modal textarea.text-field{min-height:38px;height:38px;padding:8px 10px;resize:vertical}
-@media(max-width:639px){.reservation-modal .admin-form-grid{grid-template-columns:minmax(0,1fr)}.reservation-search{width:100%}.reservation-toolbar-actions{width:100%}.reservation-toolbar-actions .primary-button{width:100%}}
+@media(max-width:639px){.reservation-modal .admin-form-grid{grid-template-columns:minmax(0,1fr)}}
 .reservation-cancel-modal{width:min(100% - 32px,480px);padding:22px 24px}
 .reservation-cancel-modal .admin-form{margin:0;padding:0;border:0;background:none}
 @media(max-width:899px){.staff-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.staff-filter-bar,.staff-filter-bar.has-reset{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-filter-search{grid-column:1/-1}.staff-filter-reset{grid-column:1/-1;justify-self:start}}
