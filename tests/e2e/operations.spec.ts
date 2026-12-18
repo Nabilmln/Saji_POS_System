@@ -20,7 +20,7 @@ test("reservation creation, cancellation, check-in and empty-session closure wor
   const description = "Dekat jendela.\nSiapkan kursi bayi.";
   await reserve(description);
   const row = page.getByRole("row").filter({ hasText: "Nadia Reservasi" });
-  await expect(page.getByRole("columnheader")).toHaveText(["Pelanggan", "Kontak", "Meja", "Tamu", "Waktu", "Status", "Deskripsi", "Tindakan"]);
+  await expect(page.getByRole("columnheader")).toHaveText(["No.", "Pelanggan", "Kontak", "Meja", "Tamu", "Waktu", "Status", "Deskripsi", "Tindakan"]);
   await expect(row.locator(".reservation-contact")).toHaveText("08123456789");
   await expect(row.locator(".reservation-description")).toHaveText(description);
   await expect(row.locator("details")).toHaveCount(0);

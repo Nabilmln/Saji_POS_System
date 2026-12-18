@@ -165,28 +165,26 @@ h1,h2,h3,p{overflow-wrap:break-word}h1,h2,h3{letter-spacing:-.025em;line-height:
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
 /* Shared list, feedback, and destructive-action surfaces. */
-.data-table-wrap{max-width:100%;margin-top:14px;border:1px solid var(--border);border-radius:8px;overscroll-behavior-inline:contain}
-.data-table{width:100%;min-width:520px;table-layout:fixed;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums;line-height:1.4}
-.data-table th,.data-table td{min-width:0;padding:8px 6px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.data-table-wrap{max-width:100%;margin-top:14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);overflow-x:auto;overscroll-behavior-inline:contain}
+.data-table{width:100%;min-width:640px;table-layout:auto;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;line-height:1.45}
+.data-table th,.data-table td{min-width:0;padding:11px 12px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--border);overflow-wrap:break-word}
 .data-table th:not(:last-child),.data-table td:not(:last-child){border-right:1px solid var(--border)}
-.data-table thead th{font-size:10.5px;color:var(--text-muted);font-weight:650;white-space:normal;text-align:center;background:var(--surface-muted)}
+.data-table thead th{padding:10px 12px;font-size:11.5px;color:var(--text-muted);font-weight:650;letter-spacing:0.01em;white-space:nowrap;text-align:center;background:var(--surface-muted)}
 .data-table tbody th{font-weight:650}
+.data-table tbody tr{transition:background-color 120ms ease}
 .data-table tbody tr:last-child>*{border-bottom:0}
 .data-table tbody tr:hover{background:var(--surface-muted)}
-.data-table:has(.table-actions){--table-action-count:1}.data-table:has(.table-actions>:nth-child(2)){--table-action-count:2}.data-table:has(.table-actions>:nth-child(3)){--table-action-count:3}.data-table:has(.table-actions>:nth-child(4)){--table-action-count:4}.data-table:has(.table-actions>:nth-child(5)){--table-action-count:5}.data-table:has(.table-actions)>thead>tr>th:last-child{width:max(120px,calc(var(--table-action-count)*68px + 12px))}.table-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;max-width:100%}.table-action{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;height:auto;min-height:28px;padding:4px 10px;font-size:11px;font-weight:600;white-space:nowrap;border:1px solid var(--border);border-radius:var(--control-radius);background:var(--surface);color:var(--foreground);text-decoration:none}.table-action>svg{flex:none}.table-action:hover:not(:disabled){background:var(--primary-soft);border-color:var(--accent-ink);color:var(--accent-ink)}.table-action[data-action=confirm],.table-action[data-action=checkIn],.table-action[aria-pressed=true]{background:var(--primary);border-color:var(--accent-ink);color:var(--primary-text)}.table-action[data-action=delete],.table-action[data-action=cancel]{color:var(--danger)}.table-action[data-action=delete]:hover:not(:disabled),.table-action[data-action=cancel]:hover:not(:disabled){background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}.data-table .protected-label{display:block;margin-top:5px}
+.data-table:has(.table-actions){--table-action-count:1}.data-table:has(.table-actions>:nth-child(2)){--table-action-count:2}.data-table:has(.table-actions>:nth-child(3)){--table-action-count:3}.data-table:has(.table-actions>:nth-child(4)){--table-action-count:4}.data-table:has(.table-actions>:nth-child(5)){--table-action-count:5}.data-table:has(.table-actions)>thead>tr>th:last-child{min-width:max(120px,calc(var(--table-action-count)*68px + 12px))}.table-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;max-width:100%}.table-action{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;height:auto;min-height:30px;padding:5px 11px;font-size:11.5px;font-weight:600;white-space:nowrap;border:1px solid var(--border);border-radius:var(--control-radius);background:var(--surface);color:var(--foreground);text-decoration:none;transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease}.table-action>svg{flex:none}.table-action:hover:not(:disabled){background:var(--primary-soft);border-color:var(--accent-ink);color:var(--accent-ink)}.table-action[data-action=confirm],.table-action[data-action=checkIn],.table-action[aria-pressed=true]{background:var(--primary);border-color:var(--accent-ink);color:var(--primary-text)}.table-action[data-action=delete],.table-action[data-action=cancel]{color:var(--danger)}.table-action[data-action=delete]:hover:not(:disabled),.table-action[data-action=cancel]:hover:not(:disabled){background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}.data-table .protected-label{display:block;margin-top:5px}
 
-.data-table .status-chip{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.data-table .status-chip{max-width:100%;white-space:nowrap}
 .data-table .money-cell{white-space:normal}
 .table-date-time{display:inline-grid;gap:3px;white-space:nowrap}
 .table-date-time small{font-size:11px;font-weight:400;color:var(--text-muted)}
 
 .data-table details{font-weight:400;font-size:11px;color:var(--text-muted);margin-top:5px}
 .date-cell,.money-cell{white-space:nowrap;font-variant-numeric:tabular-nums}
-.reservation-list .data-table{min-width:620px}
-.reservation-list thead th:nth-child(1),.reservation-list thead th:nth-child(2),.reservation-list thead th:nth-child(5){width:14%}
-.reservation-list thead th:nth-child(3){width:7%}.reservation-list thead th:nth-child(4){width:8%}
-.reservation-list thead th:nth-child(6){width:13%}.reservation-list thead th:nth-child(7),.reservation-list thead th:nth-child(8){width:15%}
-.reservation-description{white-space:pre-wrap}
+.reservation-list .data-table{min-width:760px}
+.reservation-description{white-space:pre-wrap;min-width:140px;max-width:260px}
 /* Reservation toolbar */
 .reservation-header{margin-bottom:12px}
 .reservation-header h2{margin:0;font-size:18px;font-weight:650}

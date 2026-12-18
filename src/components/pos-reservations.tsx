@@ -153,7 +153,8 @@ export function PosReservations() {
         </Button>
       </div>
       {error && !creating && !cancelId && <Alert className="inline-alert" role="alert">{t(error)}</Alert>}
-      {!loaded ? <LoadingState variant="table">{t("Memuat reservasi\u2026")}</LoadingState> : rows.length ? <DataTable revision={JSON.stringify(rows)} caption={t("Daftar reservasi")} columns={[t("Pelanggan"), t("Kontak"), t("Meja"), t("Tamu"), t("Waktu"), t("Status"), t("Deskripsi"), t("Tindakan")]}>{rows.map((item) => <tr key={item.id}>
+      {!loaded ? <LoadingState variant="table">{t("Memuat reservasi\u2026")}</LoadingState> : rows.length ? <DataTable revision={JSON.stringify(rows)} caption={t("Daftar reservasi")} columns={[t("No."), t("Pelanggan"), t("Kontak"), t("Meja"), t("Tamu"), t("Waktu"), t("Status"), t("Deskripsi"), t("Tindakan")]}>{rows.map((item, index) => <tr key={item.id}>
+        <td>{(page - 1) * pageSize + index + 1}</td>
         <th scope="row">{item.customerName}</th><td className="reservation-contact">{item.customerContact}</td><td>{item.tableNumber}</td><td>{item.guestCount}</td><td className="date-cell"><TableDateTime value={item.reservedFor} locale={locale} /></td><td><StatusBadge status={item.status}>{labels[item.status]}</StatusBadge></td><td className="reservation-description">{item.notes || <span className="muted">{t("Tanpa catatan")}</span>}</td>
         <td><TableActions>{item.status === "RESERVED" ? <><TableAction action="checkIn" disabled={busy} onClick={() => void checkIn(item)} /><TableAction action="cancel" disabled={busy} onClick={() => { setCancelId(item.id); setReason(""); setCreating(false); setError(""); }} /></> : item.status === "CHECKED_IN" && <TableAction action="table" href={`/pos/tables/${item.tableId}`} />}</TableActions></td>
       </tr>)}</DataTable> : <p className="empty-state">{t("Tidak ada reservasi pada status ini.")}</p>}
