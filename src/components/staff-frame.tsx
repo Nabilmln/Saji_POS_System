@@ -112,7 +112,7 @@ export function StaffFrame({
   const pathname = usePathname();
   const router = useRouter();
   const menuKey = resolveMenuKey(pathname);
-  const showDetails = menuKey !== "/admin/staff" && menuKey !== "/admin/access" && menuKey !== "/admin/logs" && menuKey !== "/admin/tables";
+  const showDetails = menuKey !== "/admin/staff" && menuKey !== "/admin/access" && menuKey !== "/admin/logs" && menuKey !== "/admin/tables" && menuKey !== "/pos/reservations";
   const loginPath = "/login";
   const [result, setResult] = useState<{
     pathname: string;

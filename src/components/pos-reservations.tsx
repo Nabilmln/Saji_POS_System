@@ -8,14 +8,15 @@ import { useConfirmation } from "@/components/ui/confirmation";
 
 import { usePolling } from "@/lib/use-polling";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { XIcon } from "@phosphor-icons/react";
 import { Selection, Pagination, Panel, Button, Alert, Input, Textarea, LoadingState } from "@/components/ui/controls";
 import { DataTable, TableDateTime, TableAction, TableActions } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { usePagination } from "@/lib/use-pagination";
 import { adminPage, adminApi, jsonRequest, AdminApiError } from "@/lib/admin/client";
-import { DetailPane, HeaderAction } from "@/components/app-shells";
+import { HeaderAction } from "@/components/app-shells";
 import { SyncStatus } from "@/components/ui/sync-status";
 
 type Reservation = { id: string; tableId: string; tableNumber: string; customerName: string; customerContact: string; guestCount: number; reservedFor: string; notes: string | null; status: "RESERVED" | "CHECKED_IN" | "CANCELLED" };
@@ -40,6 +41,30 @@ export function PosReservations() {
   const [loaded, setLoaded] = useState(false);
   const [syncedAt, setSyncedAt] = useState<Date | null>(null);
   const [syncFailed, setSyncFailed] = useState(false);
+  const createDialogRef = useRef<HTMLDialogElement>(null);
+  const cancelDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = createDialogRef.current;
+    if (!dialog) return;
+    if (creating) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [creating]);
+
+  const cancelTarget = cancelId ? rows.find((row) => row.id === cancelId && row.status === "RESERVED") : undefined;
+
+  useEffect(() => {
+    const dialog = cancelDialogRef.current;
+    if (!dialog) return;
+    if (cancelTarget) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [cancelTarget]);
   const load = useCallback(async () => {
     const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) }); if (status) query.set("status", status);
     try { const [reservations, available] = await Promise.all([adminPage<Reservation>(`/api/staff/reservations?${query}`), adminApi<Table[]>("/api/staff/tables?status=AVAILABLE")]); setRows(reservations.items); setHasNext(reservations.hasNext); setTables(available); setError(""); setSyncedAt(new Date()); setSyncFailed(false); }
@@ -96,8 +121,8 @@ export function PosReservations() {
           />
         </div>
         <div className="reservation-toolbar-actions">
-          <Button className="primary-button" disabled={busy} onClick={() => { setCreating((prev) => !prev); setCancelId(""); setError(""); }}>
-            {creating ? t("Tutup form") : t("Tambah reservasi")}
+          <Button className="primary-button" disabled={busy} onClick={() => { setCreating(true); setCancelId(""); setError(""); }}>
+            {t("Tambah reservasi")}
           </Button>
         </div>
       </div>
@@ -110,21 +135,30 @@ export function PosReservations() {
     </Panel>
 
     {creating && (
-      <DetailPane revision={String(creating)}>
+      <dialog
+        ref={createDialogRef}
+        className="app-dialog pos-dialog reservation-modal"
+        aria-labelledby="reservation-modal-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          if (!busy) { setCreating(false); setError(""); }
+        }}
+      >
         <form className="admin-form" onSubmit={create}>
           <div className="admin-section-head">
-            <h3>{t("Reservasi manual")}</h3>
-            <Button className="text-button" type="button" onClick={() => { setCreating(false); setError(""); }}>{t("Tutup")}</Button>
+            <h2 id="reservation-modal-title">{t("Reservasi manual")}</h2>
+            <Button className="icon-button modal-close-button" type="button" aria-label={t("Tutup")} title={t("Tutup")} disabled={busy} onClick={() => { setCreating(false); setError(""); }}>
+              <XIcon size={18} weight="bold" aria-hidden="true" />
+            </Button>
           </div>
-          {/* <p className="muted">{t("Catat pesanan meja dari telepon atau WhatsApp. Waktu menggunakan WIB; meja diblokir segera setelah reservasi dibuat.")}</p> */}
           {error && <Alert className="inline-alert" role="alert">{t(error)}</Alert>}
           <div className="admin-form-grid">
             <label>{t("Nama pelanggan")}<Input className="text-field" name="name" required maxLength={120} /></label>
             <label>{t("Kontak pelanggan")}<Input className="text-field" name="contact" required maxLength={80} /></label>
-            <Selection label={t("Meja tersedia")} kind="dropdown" name="tableId" required options={[{ value: "", label: t("Pilih meja"), disabled: true }, ...tables.map((table) => ({ value: table.id, label: t("Meja {0}", { "0": table.tableNumber }) }))]} />
+            <Selection label={t("Meja tersedia")} kind="dropdown" portal={false} name="tableId" required options={[{ value: "", label: t("Pilih meja"), disabled: true }, ...tables.map((table) => ({ value: table.id, label: t("Meja {0}", { "0": table.tableNumber }) }))]} />
             <label>{t("Jumlah tamu")}<Input className="text-field" name="guests" type="number" required min={1} max={100} defaultValue={2} /></label>
             <DatePicker label="Waktu reservasi (WIB)" name="time" type="datetime-local" required disabled={busy} />
-            <label>{t("Catatan")}<Textarea className="text-field" name="notes" maxLength={2000} /></label>
+            <label>{t("Catatan")}<Textarea className="text-field" name="notes" rows={1} maxLength={2000} /></label>
           </div>
           <div className="admin-actions">
             <Button className="primary-button" disabled={busy || !tables.length}>{busy ? t("Menyimpan…") : t("Simpan reservasi")}</Button>
@@ -132,15 +166,25 @@ export function PosReservations() {
           </div>
           {!tables.length && <p className="muted">{t("Tidak ada meja tersedia.")}</p>}
         </form>
-      </DetailPane>
+      </dialog>
     )}
 
-    {cancelId && rows.some((row) => row.id === cancelId && row.status === "RESERVED") && (
-      <DetailPane revision={cancelId}>
+    {cancelTarget && (
+      <dialog
+        ref={cancelDialogRef}
+        className="app-dialog pos-dialog reservation-cancel-modal"
+        aria-labelledby="reservation-cancel-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          if (!busy) { setCancelId(""); setError(""); }
+        }}
+      >
         <form className="admin-form" onSubmit={cancel}>
           <div className="admin-section-head">
-            <h3>{t("Batalkan reservasi")}: {rows.find((row) => row.id === cancelId)?.customerName}</h3>
-            <Button className="text-button" type="button" onClick={() => { setCancelId(""); setError(""); }}>{t("Tutup")}</Button>
+            <h2 id="reservation-cancel-title">{t("Batalkan reservasi")}: {cancelTarget.customerName}</h2>
+            <Button className="icon-button modal-close-button" type="button" aria-label={t("Tutup")} title={t("Tutup")} disabled={busy} onClick={() => { setCancelId(""); setError(""); }}>
+              <XIcon size={18} weight="bold" aria-hidden="true" />
+            </Button>
           </div>
           {error && <Alert className="inline-alert" role="alert">{t(error)}</Alert>}
           <label>{t("Alasan pembatalan")}<Textarea required minLength={5} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
@@ -149,7 +193,7 @@ export function PosReservations() {
             <Button type="button" className="secondary-button" disabled={busy} onClick={() => { setCancelId(""); setError(""); }}>{t("Kembali")}</Button>
           </div>
         </form>
-      </DetailPane>
+      </dialog>
     )}
   </div>;
 }

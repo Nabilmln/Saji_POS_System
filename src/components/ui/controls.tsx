@@ -39,9 +39,9 @@ export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
 }
 
 export type SelectOption = { value: string; label: string; disabled?: boolean };
-type SelectionProps = { label: string; options: SelectOption[]; value?: string; defaultValue?: string; onChange?: (value: string) => void; name?: string; required?: boolean; disabled?: boolean; kind?: "dropdown" | "segments"; className?: string };
+type SelectionProps = { label: string; options: SelectOption[]; value?: string; defaultValue?: string; onChange?: (value: string) => void; name?: string; required?: boolean; disabled?: boolean; kind?: "dropdown" | "segments"; portal?: boolean; className?: string };
 
-export function Selection({ label, options, value, defaultValue = "", onChange, name, required, disabled, kind, className = "" }: SelectionProps) {
+export function Selection({ label, options, value, defaultValue = "", onChange, name, required, disabled, kind, portal = true, className = "" }: SelectionProps) {
   const { t } = useLocale();
   const id = useId();
   const [internal, setInternal] = useState(defaultValue);
@@ -51,9 +51,10 @@ export function Selection({ label, options, value, defaultValue = "", onChange, 
   if (segmented) return <fieldset className={`selection ${className}`} disabled={disabled}><legend>{t(label)}</legend><div className="segmented-control">{options.map((option) => <label className="segment-option" key={option.value}><Input type="radio" name={name ?? id} value={option.value} checked={active === option.value} onChange={() => change(option.value)} disabled={option.disabled} required={required} /><span>{option.label}</span></label>)}</div></fieldset>;
   const empty = options.find((option) => option.value === "");
   const encode = (option: string) => option === "" && empty && !empty.disabled ? "__empty__" : option;
+  const content = <Select.Content className="select-content" position="popper" sideOffset={6}><Select.ScrollUpButton className="select-scroll"><CaretUpIcon size={14} /></Select.ScrollUpButton><Select.Viewport>{options.filter((option) => option.value || !option.disabled).map((option) => <Select.Item className="select-option" key={option.value} value={encode(option.value)} disabled={option.disabled}><Select.ItemText>{option.label}</Select.ItemText><Select.ItemIndicator><CheckIcon size={15} /></Select.ItemIndicator></Select.Item>)}</Select.Viewport><Select.ScrollDownButton className="select-scroll"><CaretDownIcon size={14} /></Select.ScrollDownButton></Select.Content>;
   return <div className={`selection ${className}`}><label htmlFor={id}>{t(label)}</label><Select.Root name={name} value={encode(active)} onValueChange={(next) => change(next === "__empty__" ? "" : next)} required={required} disabled={disabled}>
     <Select.Trigger id={id} className="select-trigger"><Select.Value placeholder={t(empty?.label ?? "Pilih opsi")} /><Select.Icon><CaretDownIcon size={16} /></Select.Icon></Select.Trigger>
-    <Select.Portal><Select.Content className="select-content" position="popper" sideOffset={6}><Select.ScrollUpButton className="select-scroll"><CaretUpIcon size={14} /></Select.ScrollUpButton><Select.Viewport>{options.filter((option) => option.value || !option.disabled).map((option) => <Select.Item className="select-option" key={option.value} value={encode(option.value)} disabled={option.disabled}><Select.ItemText>{option.label}</Select.ItemText><Select.ItemIndicator><CheckIcon size={15} /></Select.ItemIndicator></Select.Item>)}</Select.Viewport><Select.ScrollDownButton className="select-scroll"><CaretDownIcon size={14} /></Select.ScrollDownButton></Select.Content></Select.Portal>
+    {portal ? <Select.Portal>{content}</Select.Portal> : content}
   </Select.Root></div>;
 }
 

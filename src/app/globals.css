@@ -457,5 +457,14 @@ body:has(.staff-shell) .toast.inline-alert{top:88px}@media(max-width:639px){body
 .table-editor-modal .admin-form{margin:0;padding:0;border:0;background:none}
 .table-qr-modal{width:min(100% - 32px,420px);padding:22px 24px}
 .table-qr-modal .table-card-qr-code{max-width:260px;margin:0 auto}
+.reservation-modal{width:min(100% - 32px,680px);padding:22px 24px}
+.reservation-modal .admin-form{margin:0;padding:0;border:0;background:none}
+.reservation-modal .admin-section-head{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.reservation-modal .admin-actions{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.reservation-modal textarea.text-field{min-height:38px;height:38px;resize:vertical}
+.reservation-modal .selection{margin:0;gap:5px}
+.reservation-modal .selection>label{margin-bottom:0}
+.reservation-cancel-modal{width:min(100% - 32px,480px);padding:22px 24px}
+.reservation-cancel-modal .admin-form{margin:0;padding:0;border:0;background:none}
 @media(max-width:899px){.staff-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.staff-filter-bar,.staff-filter-bar.has-reset{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-filter-search{grid-column:1/-1}.staff-filter-reset{grid-column:1/-1;justify-self:start}}
 @media(max-width:639px){.workspace-wide .workspace-header-actions{flex:none}.access-menu-grid{grid-template-columns:1fr}.staff-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-filter-bar,.staff-filter-bar.has-reset{grid-template-columns:minmax(0,1fr);padding:12px}.staff-filter-reset{width:100%}}
