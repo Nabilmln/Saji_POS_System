@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { db } from "@/db";
@@ -9,6 +9,7 @@ import { requireMenuAccess } from "@/lib/auth/guards";
 
 const querySchema = z.strictObject({
   status: z.enum(["RESERVED", "CHECKED_IN", "CANCELLED"]).optional(),
+  search: z.string().trim().max(120).optional(),
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(LIST_PAGE_SIZE).default(LIST_PAGE_SIZE),
 });
@@ -26,7 +27,20 @@ export async function GET(request: Request) {
   if (staff instanceof Response) return staff;
   const parsed = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) return apiValidationError(parsed.error);
-  const { status, page, pageSize } = parsed.data;
+  const { status, search, page, pageSize } = parsed.data;
+  const conditions = [];
+  if (status) conditions.push(eq(reservations.status, status));
+  if (search) {
+    const escaped = search.replace(/[%_\\]/g, "\\$&");
+    const pattern = `%${escaped}%`;
+    const searchClause = or(
+      ilike(reservations.customerName, pattern),
+      ilike(reservations.customerContact, pattern),
+      ilike(diningTables.tableNumber, pattern),
+      ilike(reservations.notes, pattern),
+    );
+    if (searchClause) conditions.push(searchClause);
+  }
   const rows = await db.select({
     id: reservations.id, tableId: reservations.tableId, tableNumber: diningTables.tableNumber,
     customerName: reservations.customerName, customerContact: reservations.customerContact,
@@ -34,7 +48,7 @@ export async function GET(request: Request) {
     notes: reservations.notes, status: reservations.status,
     createdAt: reservations.createdAt, updatedAt: reservations.updatedAt,
   }).from(reservations).innerJoin(diningTables, eq(reservations.tableId, diningTables.id))
-    .where(status ? eq(reservations.status, status) : undefined)
+    .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(desc(reservations.createdAt), desc(reservations.id))
     .limit(pageSize + 1).offset((page - 1) * pageSize);
   return apiPage(rows, page, pageSize);

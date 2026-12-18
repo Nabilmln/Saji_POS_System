@@ -8,9 +8,9 @@ import { useConfirmation } from "@/components/ui/confirmation";
 
 import { usePolling } from "@/lib/use-polling";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { XIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { Selection, Pagination, Panel, Button, Alert, Input, Textarea, LoadingState } from "@/components/ui/controls";
 import { DataTable, TableDateTime, TableAction, TableActions } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -29,7 +29,10 @@ export function PosReservations() {
   const [hasNext, setHasNext] = useState(false);
   const [rows, setRows] = useState<Reservation[]>([]);
   const [tables, setTables] = useState<Table[]>([]);
-  const [status, setStatus] = useState("RESERVED");
+  const [status, setStatus] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchId = useId();
   const { page, setPage, pageSize, setPageSize } = usePagination();
   const [creating, setCreating] = useState(false);
   const [cancelId, setCancelId] = useState("");
@@ -65,12 +68,25 @@ export function PosReservations() {
       dialog.close();
     }
   }, [cancelTarget]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const trimmed = searchInput.trim();
+      setSearchQuery((current) => {
+        if (current !== trimmed) setPage(1);
+        return trimmed;
+      });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, setPage]);
+
   const load = useCallback(async () => {
-    const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) }); if (status) query.set("status", status);
+    const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    if (status) query.set("status", status);
+    if (searchQuery) query.set("search", searchQuery);
     try { const [reservations, available] = await Promise.all([adminPage<Reservation>(`/api/staff/reservations?${query}`), adminApi<Table[]>("/api/staff/tables?status=AVAILABLE")]); setRows(reservations.items); setHasNext(reservations.hasNext); setTables(available); setError(""); setSyncedAt(new Date()); setSyncFailed(false); }
     catch { setError("Reservasi belum dapat dimuat. Periksa koneksi lalu segarkan."); setSyncFailed(true); }
     finally { setLoaded(true); }
-  }, [status, page, pageSize, setError]);
+  }, [status, searchQuery, page, pageSize, setError]);
   usePolling(load);
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
@@ -121,6 +137,18 @@ export function PosReservations() {
           />
         </div>
         <div className="reservation-toolbar-actions">
+          <div className="reservation-search">
+            <label htmlFor={searchId} className="visually-hidden">{t("Cari reservasi")}</label>
+            <MagnifyingGlassIcon size={16} className="staff-search-icon" aria-hidden="true" />
+            <Input
+              id={searchId}
+              type="search"
+              className="text-field staff-search-input reservation-search-input"
+              placeholder={t("Cari nama, kontak, atau meja…")}
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+            />
+          </div>
           <Button className="primary-button" disabled={busy} onClick={() => { setCreating(true); setCancelId(""); setError(""); }}>
             {t("Tambah reservasi")}
           </Button>
@@ -156,7 +184,7 @@ export function PosReservations() {
             <label>{t("Nama pelanggan")}<Input className="text-field" name="name" required maxLength={120} /></label>
             <label>{t("Kontak pelanggan")}<Input className="text-field" name="contact" required maxLength={80} /></label>
             <Selection label={t("Meja tersedia")} kind="dropdown" portal={false} name="tableId" required options={[{ value: "", label: t("Pilih meja"), disabled: true }, ...tables.map((table) => ({ value: table.id, label: t("Meja {0}", { "0": table.tableNumber }) }))]} />
-            <label>{t("Jumlah tamu")}<Input className="text-field" name="guests" type="number" required min={1} max={100} defaultValue={2} /></label>
+            <label>{t("Jumlah tamu")}<Input className="text-field" name="guests" type="number" inputMode="numeric" required min={1} max={100} defaultValue={2} /></label>
             <DatePicker label="Waktu reservasi (WIB)" name="time" type="datetime-local" required disabled={busy} />
             <label>{t("Catatan")}<Textarea className="text-field" name="notes" rows={1} maxLength={2000} /></label>
           </div>
